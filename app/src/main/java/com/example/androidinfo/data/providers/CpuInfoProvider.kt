@@ -1,6 +1,5 @@
 package com.example.androidinfo.data.providers
 
-import android.os.Build
 import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
@@ -8,6 +7,39 @@ import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.SysFs
 import com.example.androidinfo.data.UNAVAILABLE
 import com.example.androidinfo.data.group
+
+data class CoreState(
+    val index: Int,
+    val minKhz: Long?,
+    val maxKhz: Long?,
+    val currentKhz: Long?,
+    val governor: String?,
+    val online: Boolean,
+) {
+    val loadFraction: Float?
+        get() {
+            if (!online) return 0f
+            val min = minKhz ?: return null
+            val max = maxKhz ?: return null
+            val current = currentKhz ?: return null
+            if (max <= min) return null
+            return ((current - min).toFloat() / (max - min)).coerceIn(0f, 1f)
+        }
+}
+
+/** One reading of CPU identity and state. Every card that shows the CPU is built from it. */
+data class CpuSnapshot(
+    val make: String?,
+    val model: String?,
+    val coreCount: Int,
+    val abis: List<String>,
+    val supports64Bit: Boolean,
+    /** /proc/cpuinfo contents; read once per process, since they never change. */
+    val parsed: ParsedCpuInfo,
+    val cores: List<CoreState>,
+    /** Whole-system utilisation since the previous reading, or null when /proc/stat is blocked. */
+    val measuredLoad: Float?,
+)
 
 /**
  * CPU identity, topology and a live load figure. Polled once a second.
@@ -31,34 +63,25 @@ object CpuInfoProvider {
     /** Previous /proc/stat sample as (total, idle) jiffies, for measured utilisation. */
     private var previousStat: Pair<Long, Long>? = null
 
-    private data class CoreState(
-        val index: Int,
-        val minKhz: Long?,
-        val maxKhz: Long?,
-        val currentKhz: Long?,
-        val governor: String?,
-        val online: Boolean,
-    ) {
-        val loadFraction: Float?
-            get() {
-                if (!online) return 0f
-                val min = minKhz ?: return null
-                val max = maxKhz ?: return null
-                val current = currentKhz ?: return null
-                if (max <= min) return null
-                return ((current - min).toFloat() / (max - min)).coerceIn(0f, 1f)
-            }
-    }
-
     @Synchronized
-    fun load(): InfoSection {
-        val cores = (0 until coreCount).map(::readCore)
-        return InfoSection(
-            id = "cpu",
-            title = "CPU",
-            groups = listOf(identityGroup(cores), loadGroup(cores), coresGroup(cores)),
-        )
-    }
+    fun read(build: BuildInfo): CpuSnapshot = CpuSnapshot(
+        make = build.socManufacturer
+            ?: ArmCoreNames.implementer(parsed.cores.firstOrNull()?.implementer)
+            ?: parsed.vendorId,
+        model = build.socModel ?: parsed.hardware ?: parsed.cores.firstOrNull()?.modelName,
+        coreCount = coreCount,
+        abis = build.supportedAbis,
+        supports64Bit = build.supports64Bit,
+        parsed = parsed,
+        cores = (0 until coreCount).map(::readCore),
+        measuredLoad = measuredLoad(),
+    )
+
+    fun section(cpu: CpuSnapshot): InfoSection = InfoSection(
+        id = "cpu",
+        title = "CPU",
+        groups = listOf(identityGroup(cpu), loadGroup(cpu), coresGroup(cpu)),
+    )
 
     private fun readCore(index: Int): CoreState {
         val base = "$CPU_DIR/cpu$index"
@@ -83,13 +106,12 @@ object CpuInfoProvider {
     private const val MIN_PLAUSIBLE_KHZ = 10_000L // 10 MHz
     private const val MAX_PLAUSIBLE_KHZ = 20_000_000L // 20 GHz
 
-    private fun identityGroup(cores: List<CoreState>): InfoGroup = group {
-        row("Make") {
-            socManufacturer()
-                ?: ArmCoreNames.implementer(parsed.cores.firstOrNull()?.implementer)
-                ?: parsed.vendorId
-        }
-        row("Model") { socModel() ?: parsed.hardware ?: parsed.cores.firstOrNull()?.modelName }
+    private fun identityGroup(cpu: CpuSnapshot): InfoGroup = group {
+        val cores = cpu.cores
+        val parsed = cpu.parsed
+        val coreCount = cpu.coreCount
+        row("Make") { cpu.make }
+        row("Model") { cpu.model }
         row("Core types") {
             parsed.cores.mapNotNull { it.name }
                 .groupingBy { it }.eachCount()
@@ -102,20 +124,11 @@ object CpuInfoProvider {
         }
         row("Clusters") { clusters(cores) }
         row("Architecture") { System.getProperty("os.arch") }
-        row("ABIs") { Build.SUPPORTED_ABIS.joinToString(", ") }
-        row("64-bit") { if (Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) "Yes" else "No" }
+        row("ABIs") { cpu.abis.joinToString(", ") }
+        row("64-bit") { if (cpu.supports64Bit) "Yes" else "No" }
         row("Governor") { cores.mapNotNull { it.governor }.distinct().joinToString(", ") }
         row("Features") { parsed.features.joinToString(" ") }
     }
-
-    private fun socManufacturer(): String? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) known(Build.SOC_MANUFACTURER) else null
-
-    private fun socModel(): String? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) known(Build.SOC_MODEL) else null
-
-    private fun known(value: String?): String? =
-        value?.takeUnless { it.isBlank() || it == Build.UNKNOWN }
 
     /** Groups cores that share a maximum frequency, fastest first (prime / big / little). */
     private fun clusters(cores: List<CoreState>): String? {
@@ -126,8 +139,9 @@ object CpuInfoProvider {
             .joinToString("\n")
     }
 
-    private fun loadGroup(cores: List<CoreState>): InfoGroup = group("Current load") {
-        val measured = measuredLoad()
+    private fun loadGroup(cpu: CpuSnapshot): InfoGroup = group("Current load") {
+        val cores = cpu.cores
+        val measured = cpu.measuredLoad
         val estimates = cores.mapNotNull { it.loadFraction }
         when {
             measured != null -> item(
@@ -170,7 +184,9 @@ object CpuInfoProvider {
         return if (total > 0) (1f - idle.toFloat() / total).coerceIn(0f, 1f) else null
     }
 
-    private fun coresGroup(cores: List<CoreState>): InfoGroup = group("Per core") {
+    private fun coresGroup(cpu: CpuSnapshot): InfoGroup = group("Per core") {
+        val cores = cpu.cores
+        val parsed = cpu.parsed
         for (core in cores) {
             val name = parsed.cores.firstOrNull { it.index == core.index }?.name
             val label = if (name != null) "CPU ${core.index}\n$name" else "CPU ${core.index}"

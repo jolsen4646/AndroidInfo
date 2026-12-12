@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 object Formatters {
     private val byteUnits = listOf("B", "KB", "MB", "GB", "TB")
 
-    /** Binary units (1 KB = 1024 B), matching how Android reports RAM and storage. */
+    /** Binary units (1 GB = 1024³ B) for memory, matching how RAM is sold: "12 GB" is 12 × 1024³. */
     fun bytes(value: Long): String {
         if (value < 0) return UNAVAILABLE
         var amount = value.toDouble()
@@ -17,6 +17,23 @@ object Formatters {
             unit++
         }
         return if (unit == 0) "$value B" else String.format(Locale.US, "%.2f %s", amount, byteUnits[unit])
+    }
+
+    private val storageUnits = listOf("B", "kB", "MB", "GB", "TB")
+
+    /**
+     * Decimal units (1 GB = 1,000,000,000 B) for storage, matching how drives are sold and how
+     * Android Settings reports them: a "128 GB" phone reads 128 GB, not 119.
+     */
+    fun storageBytes(value: Long): String {
+        if (value < 0) return UNAVAILABLE
+        var amount = value.toDouble()
+        var unit = 0
+        while (amount >= 1000 && unit < storageUnits.lastIndex) {
+            amount /= 1000
+            unit++
+        }
+        return if (unit == 0) "$value B" else String.format(Locale.US, "%.2f %s", amount, storageUnits[unit])
     }
 
     fun frequencyKhz(khz: Long): String = when {

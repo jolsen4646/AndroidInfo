@@ -1,0 +1,119 @@
+package com.example.androidinfo
+
+import com.example.androidinfo.data.UNAVAILABLE
+import com.example.androidinfo.data.providers.BasicsInfoProvider
+import com.example.androidinfo.data.providers.BatterySnapshot
+import com.example.androidinfo.data.providers.CpuSnapshot
+import com.example.androidinfo.data.providers.BuildInfo
+import com.example.androidinfo.data.providers.DisplaySnapshot
+import com.example.androidinfo.data.providers.MemorySnapshot
+import com.example.androidinfo.data.providers.NfcSnapshot
+import com.example.androidinfo.data.providers.ParsedCpuInfo
+import com.example.androidinfo.data.providers.CpuInfoParser
+import com.example.androidinfo.data.providers.SpaceUsage
+import com.example.androidinfo.data.providers.StorageSnapshot
+import com.example.androidinfo.data.providers.VolumeSnapshot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class BasicsInfoProviderTest {
+    private val gb = 1024L * 1024 * 1024
+    private val storageGb = 1_000_000_000L
+    private fun build(manufacturer: String = "Google", model: String = "Pixel 10") = BuildInfo(
+        manufacturer = manufacturer, brand = "google", model = model, device = "frankel", product = "frankel",
+        board = "frankel", hardware = "frankel", socManufacturer = "Google", socModel = "Tensor G5", sku = null,
+        supportedAbis = listOf("arm64-v8a"), supports64Bit = true, androidVersion = "17", displayVersion = "17",
+        apiLevel = 37, codename = "REL", securityPatch = "2026-12-05", mediaPerformanceClass = 0,
+        buildId = "ID", buildDisplay = "ID", incremental = "1", type = "user", tags = "release-keys",
+        buildTimeMs = 0L, fingerprint = "fp", bootloader = "bl",
+    )
+    private val parsed: ParsedCpuInfo = CpuInfoParser.parse("")
+
+    private val cpu = CpuSnapshot("Google", "Tensor G5", 8, listOf("arm64-v8a"), true, parsed, emptyList(), null)
+    private val memory = MemorySnapshot(
+        totalBytes = 12 * gb, availableBytes = 3 * gb, advertisedBytes = 12 * gb, thresholdBytes = gb,
+        lowMemory = false, procMeminfo = emptyMap(), lowRamDevice = false, heapMb = 256, largeHeapMb = 512,
+    )
+    private val sdCard = VolumeSnapshot("SD card", SpaceUsage(64 * storageGb, 14 * storageGb), "/storage/1234", "vfat", "mounted", false, true, false, "1234")
+    private fun storage(volumes: List<VolumeSnapshot> = emptyList()) = StorageSnapshot(
+        true, 128 * storageGb, SpaceUsage(110 * storageGb, 28 * storageGb), null, "f2fs", "Encrypted", null, null, null, volumes,
+    )
+    private val battery = BatterySnapshot(82, 100, true, 2, 1, 2, 250, 4200, "Li-ion", null, null, true, 10)
+    private val display = DisplaySnapshot(
+        0, "Built-in Screen", 1080, 2400, 420, 400f, 400f, 2.625f, 60f, emptyList(), 0, 2, null, null, null, null,
+    )
+    private val external = display.copy(id = 3, name = "HDMI", widthPx = 1920, heightPx = 1080)
+
+    private fun nfc(adapter: Boolean = true, declared: Boolean = true, enabled: Boolean? = true) = NfcSnapshot(
+        adapter, declared, enabled, null, null, null, null, null, null, "n/a",
+    )
+
+    private fun rows(
+        storage: StorageSnapshot? = storage(),
+        displays: List<DisplaySnapshot>? = listOf(display),
+        nfc: NfcSnapshot? = nfc(),
+    ) = BasicsInfoProvider.section(build(), cpu, memory, storage, battery, displays, nfc)
+        .groups.single().items.associateBy { it.label }
+
+    @Test
+    fun rows_carryTheSharedReadings() {
+        val rows = rows()
+        assertEquals("Google Pixel 10", rows.getValue("Device").value)
+        assertEquals("17", rows.getValue("Android version").value)
+        assertEquals("37", rows.getValue("API level").value)
+        assertEquals("Google Tensor G5 · 8 cores", rows.getValue("Processor").value)
+        assertEquals("9.00 GB used of 12.00 GB\n3.00 GB available", rows.getValue("Memory").value)
+        assertEquals(0.75f, rows.getValue("Memory").fraction!!, 0.001f)
+        assertEquals("100.00 GB used of 128.00 GB\n28.00 GB free", rows.getValue("Storage").value)
+        assertEquals("82% · Charging", rows.getValue("Battery").value)
+        assertEquals("1080 × 2400 px\n68.6 × 152.4 mm (6.58\" diagonal)", rows.getValue("Display").value)
+    }
+
+    @Test
+    fun singleStorageDevice_hasNoDeviceCountRow() {
+        assertNull(rows()["Storage devices"])
+    }
+
+    @Test
+    fun nfcRow_reportsPresenceAndState() {
+        assertEquals("Present, enabled", rows().getValue("NFC").value)
+        assertEquals("Present, disabled", rows(nfc = nfc(enabled = false)).getValue("NFC").value)
+        assertEquals("Not present", rows(nfc = nfc(adapter = false, declared = false, enabled = null)).getValue("NFC").value)
+        assertEquals(
+            "Declared, but no NFC adapter is available",
+            rows(nfc = nfc(adapter = false, enabled = null)).getValue("NFC").value,
+        )
+    }
+
+    @Test
+    fun severalStorageDevices_areAggregatedAndCounted() {
+        val rows = rows(storage = storage(listOf(sdCard)))
+        assertEquals("150.00 GB used of 192.00 GB\n42.00 GB free", rows.getValue("Storage").value)
+        assertEquals("2 (internal + 1 removable)", rows.getValue("Storage devices").value)
+    }
+
+    @Test
+    fun displayRow_usesTheBuiltInScreenEvenWhenListedSecond() {
+        val rows = rows(displays = listOf(external, display))
+        assertEquals(true, rows.getValue("Display").value.startsWith("1080 × 2400 px"))
+    }
+
+    @Test
+    fun manufacturerIsNotRepeatedWhenTheModelStartsWithIt() {
+        val section = BasicsInfoProvider.section(
+            build("samsung", "Samsung Galaxy"), null, null, null, null, null, null,
+        )
+        val rows = section.groups.single().items.associateBy { it.label }
+        assertEquals("Samsung Galaxy", rows.getValue("Device").value)
+    }
+
+    @Test
+    fun missingReadings_showAsUnavailable() {
+        val rows = BasicsInfoProvider.section(build(), null, null, null, null, null, null)
+            .groups.single().items.associateBy { it.label }
+        for (label in listOf("Processor", "Memory", "Storage", "Display", "Battery", "NFC")) {
+            assertEquals(label, UNAVAILABLE, rows.getValue(label).value)
+        }
+    }
+}

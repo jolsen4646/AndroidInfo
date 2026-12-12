@@ -1,0 +1,105 @@
+package com.example.androidinfo.data.providers
+
+import com.example.androidinfo.data.Formatters
+import com.example.androidinfo.data.InfoItem
+import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.group
+
+/**
+ * The headline facts, shown in the first card.
+ *
+ * This makes no system calls of its own: it is built only from the readings that also feed
+ * the detail cards, so the two can never disagree. A null reading shows as "Unavailable".
+ */
+object BasicsInfoProvider {
+    fun section(
+        build: BuildInfo,
+        cpu: CpuSnapshot?,
+        memory: MemorySnapshot?,
+        storage: StorageSnapshot?,
+        battery: BatterySnapshot?,
+        displays: List<DisplaySnapshot>?,
+        nfc: NfcSnapshot?,
+    ): InfoSection = InfoSection(
+        id = "basics",
+        title = "Basics",
+        groups = listOf(
+            group {
+                row("Device") { build.deviceName }
+                row("Android version") { build.androidVersion }
+                row("API level") { build.apiLevel }
+                row("Processor") { cpu?.let(::processor) }
+
+                if (memory != null) {
+                    item(
+                        InfoItem(
+                            "Memory",
+                            "${Formatters.bytes(memory.usedBytes)} used of ${Formatters.bytes(memory.totalBytes)}\n" +
+                                "${Formatters.bytes(memory.availableBytes)} available",
+                            memory.usedFraction?.coerceIn(0f, 1f),
+                        ),
+                    )
+                } else {
+                    row("Memory") { null }
+                }
+
+                val totals = storage?.totals()
+                if (totals != null) {
+                    item(
+                        InfoItem(
+                            "Storage",
+                            "${Formatters.storageBytes(totals.usedBytes)} used of ${Formatters.storageBytes(totals.totalBytes)}\n" +
+                                "${Formatters.storageBytes(totals.freeBytes)} free",
+                            totals.usedFraction,
+                        ),
+                    )
+                    if (totals.deviceCount > 1) {
+                        row("Storage devices") {
+                            "${totals.deviceCount} (internal + ${totals.removableCount} removable)"
+                        }
+                    }
+                } else {
+                    row("Storage") { null }
+                }
+
+                row("Display") {
+                    val display = displays?.firstOrNull { it.isDefault } ?: displays?.firstOrNull()
+                    display?.let {
+                        "${it.widthPx} × ${it.heightPx} px\n" +
+                            Formatters.physicalSize(it.widthPx, it.heightPx, it.xdpi, it.ydpi)
+                    }
+                }
+
+                val percent = battery?.percent
+                if (percent != null) {
+                    val status = BatteryInfoProvider.statusName(battery.status)
+                    item(InfoItem("Battery", listOfNotNull("$percent%", status).joinToString(" · "), battery.fraction))
+                } else {
+                    row("Battery") { null }
+                }
+
+                row("NFC") { nfc?.let(::nfcState) }
+            },
+        ),
+    )
+
+    private fun nfcState(nfc: NfcSnapshot): String = when {
+        !nfc.adapterPresent && nfc.featureDeclared -> nfc.presence
+        !nfc.adapterPresent -> "Not present"
+        nfc.enabled == true -> "Present, enabled"
+        nfc.enabled == false -> "Present, disabled"
+        else -> "Present"
+    }
+
+    private fun processor(cpu: CpuSnapshot): String {
+        val make = cpu.make?.trim().orEmpty()
+        val model = cpu.model?.trim().orEmpty()
+        val name = when {
+            model.isEmpty() -> make
+            make.isEmpty() || model.startsWith(make, ignoreCase = true) -> model
+            else -> "$make $model"
+        }
+        val cores = if (cpu.coreCount == 1) "1 core" else "${cpu.coreCount} cores"
+        return if (name.isEmpty()) cores else "$name · $cores"
+    }
+}

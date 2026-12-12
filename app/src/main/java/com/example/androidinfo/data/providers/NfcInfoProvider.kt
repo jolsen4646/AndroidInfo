@@ -13,62 +13,98 @@ import com.example.androidinfo.data.guarded
 import com.example.androidinfo.data.yesNo
 import com.example.androidinfo.nfc.NfcAntennaData
 
+/**
+ * One reading of NFC state. Every card that shows NFC is built from the same reading.
+ * Fields that need an adapter, or a newer Android version, are null without one.
+ */
+data class NfcSnapshot(
+    /** A usable NFC adapter exists. */
+    val adapterPresent: Boolean,
+    /** The device declares the NFC feature; possible even with no adapter (e.g. emulators). */
+    val featureDeclared: Boolean,
+    val enabled: Boolean?,
+    val hostCardEmulation: Boolean?,
+    val hostCardEmulationNfcF: Boolean?,
+    val offHostUicc: Boolean?,
+    val offHostSecureElement: Boolean?,
+    val secureNfc: String?,
+    val antenna: NfcAntennaData?,
+    val missingAntennaReason: String,
+) {
+    /** One-line presence and state, shared by the NFC card and the summary card. */
+    val presence: String
+        get() = when {
+            adapterPresent -> "Yes"
+            featureDeclared -> "Declared, but no NFC adapter is available"
+            else -> "No"
+        }
+}
+
 object NfcInfoProvider {
-    fun load(context: Context): InfoSection {
+    fun read(context: Context): NfcSnapshot {
         val pm = context.packageManager
         val adapter = guarded { NfcAdapter.getDefaultAdapter(context) }
-        val antennaData = antennaData(context)
-
-        return InfoSection(
-            id = "nfc",
-            title = "NFC",
-            groups = listOf(
-                group {
-                    val declared = pm.hasSystemFeature(PackageManager.FEATURE_NFC)
-                    row("Present") {
-                        when {
-                            adapter != null -> "Yes"
-                            declared -> "Declared, but no NFC adapter is available"
-                            else -> "No"
-                        }
-                    }
-                    if (adapter != null) {
-                        row("Enabled") { yesNo(adapter.isEnabled) }
-                        row("Host card emulation") { yesNo(pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)) }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                            row("Host card emulation (NFC-F)") { yesNo(pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION_NFCF)) }
-                        }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            row("Off-host emulation (SIM)") { yesNo(pm.hasSystemFeature(PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC)) }
-                            row("Off-host emulation (secure element)") { yesNo(pm.hasSystemFeature(PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE)) }
-                            row("Secure NFC") {
-                                if (!adapter.isSecureNfcSupported) "Not supported"
-                                else if (adapter.isSecureNfcEnabled) "Supported, on" else "Supported, off"
-                            }
-                        }
-                    }
-                },
-                group("Antenna") {
-                    when {
-                        antennaData != null && !antennaData.sample -> {
-                            row("Device size") { "${antennaData.deviceWidthMm} × ${antennaData.deviceHeightMm} mm" }
-                            row("Foldable") { yesNo(antennaData.foldable) }
-                            antennaData.antennas.forEachIndexed { index, (x, y) ->
-                                row("Antenna ${index + 1}") { "$x mm from left, $y mm from top" }
-                            }
-                            item(InfoItem("Show antenna location", "Tap to show on screen", action = InfoAction.SHOW_NFC_ANTENNA))
-                        }
-                        else -> {
-                            row("Position") { missingAntennaReason(adapter) }
-                            if (antennaData != null) {
-                                item(InfoItem("Preview antenna locator", "Debug build: tap to show a sample position", action = InfoAction.SHOW_NFC_ANTENNA))
-                            }
-                        }
-                    }
-                },
-            ),
+        val atLeastQ = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        return NfcSnapshot(
+            adapterPresent = adapter != null,
+            featureDeclared = pm.hasSystemFeature(PackageManager.FEATURE_NFC),
+            enabled = adapter?.let { guarded { it.isEnabled } },
+            hostCardEmulation = adapter?.let { pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION) },
+            hostCardEmulationNfcF = adapter?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.N }
+                ?.let { pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION_NFCF) },
+            offHostUicc = adapter?.takeIf { atLeastQ }
+                ?.let { pm.hasSystemFeature(PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC) },
+            offHostSecureElement = adapter?.takeIf { atLeastQ }
+                ?.let { pm.hasSystemFeature(PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE) },
+            secureNfc = if (adapter != null && atLeastQ) {
+                guarded {
+                    if (!adapter.isSecureNfcSupported) "Not supported"
+                    else if (adapter.isSecureNfcEnabled) "Supported, on" else "Supported, off"
+                }.orEmpty()
+            } else {
+                null
+            },
+            antenna = antennaData(context),
+            missingAntennaReason = missingAntennaReason(adapter),
         )
     }
+
+    fun section(nfc: NfcSnapshot): InfoSection = InfoSection(
+        id = "nfc",
+        title = "NFC",
+        groups = listOf(
+            group {
+                row("Present") { nfc.presence }
+                if (nfc.adapterPresent) {
+                    row("Enabled") { nfc.enabled?.let(::yesNo) }
+                    row("Host card emulation") { nfc.hostCardEmulation?.let(::yesNo) }
+                    nfc.hostCardEmulationNfcF?.let { row("Host card emulation (NFC-F)") { yesNo(it) } }
+                    nfc.offHostUicc?.let { row("Off-host emulation (SIM)") { yesNo(it) } }
+                    nfc.offHostSecureElement?.let { row("Off-host emulation (secure element)") { yesNo(it) } }
+                    nfc.secureNfc?.let { row("Secure NFC") { it } }
+                }
+            },
+            group("Antenna") {
+                val antenna = nfc.antenna
+                when {
+                    antenna != null && !antenna.sample -> {
+                        row("Device size") { "${antenna.deviceWidthMm} × ${antenna.deviceHeightMm} mm" }
+                        row("Foldable") { yesNo(antenna.foldable) }
+                        antenna.antennas.forEachIndexed { index, (x, y) ->
+                            row("Antenna ${index + 1}") { "$x mm from left, $y mm from top" }
+                        }
+                        item(InfoItem("Show antenna location", "Tap to show on screen", action = InfoAction.SHOW_NFC_ANTENNA))
+                    }
+                    else -> {
+                        row("Position") { nfc.missingAntennaReason }
+                        if (antenna != null) {
+                            item(InfoItem("Preview antenna locator", "Debug build: tap to show a sample position", action = InfoAction.SHOW_NFC_ANTENNA))
+                        }
+                    }
+                }
+            },
+        ),
+    )
 
     private fun missingAntennaReason(adapter: NfcAdapter?): String = when {
         adapter == null -> "No NFC adapter available"
@@ -82,7 +118,7 @@ object NfcInfoProvider {
      * Debuggable builds fall back to a labelled sample so the locator can be exercised on
      * emulators and devices that report nothing; release builds return null.
      */
-    fun antennaData(context: Context): NfcAntennaData? {
+    private fun antennaData(context: Context): NfcAntennaData? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val info = guarded { NfcAdapter.getDefaultAdapter(context)?.nfcAntennaInfo }
             val antennas = info?.availableNfcAntennas.orEmpty()

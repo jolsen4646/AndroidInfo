@@ -5,10 +5,12 @@ software, and live system state. It needs no runtime permissions and makes no ne
 
 ## What it shows
 
-Each section is a collapsible card in one scrolling list.
+Each section is a collapsible card in one scrolling list. Only **Basics** is open at launch; tap any
+other card to open it.
 
 | Section | Contents |
 |---|---|
+| Basics | Summary: device, Android version, API level, processor, memory, storage (totalled across all storage devices), display, battery, NFC presence and state |
 | Device | Manufacturer, brand, model, board, hardware, SoC, supported ABIs, uptime |
 | Operating system | Release, API level, security patch, build details, bootloader, baseband, kernel, runtime |
 | CPU | SoC make and model, cores and clusters, core types, features, per-core live frequency, overall load |
@@ -28,6 +30,8 @@ Other behaviour:
 
 - **Live values** (CPU, memory, storage, battery, uptime) refresh once a second while the app is in the foreground.
 - **Hot-plug**: displays and cameras that are added or removed appear without restarting the app.
+- **Units**: storage is shown in decimal units (1 GB = 1,000,000,000 bytes), as drives are sold and as
+  Android Settings reports it; memory is shown in binary units (1 GB = 1024³ bytes), as RAM is sold.
 - **Copy**: long-press any row to copy its value.
 - **Share**: the top-bar share button exports the whole report as plain text.
 
@@ -84,11 +88,16 @@ app/src/main/java/com/example/androidinfo/
   data/providers/        one provider per section; each returns an InfoSection
   nfc/                   antenna position to screen coordinate mapping
   ui/                    screen, rows, antenna overlay, view model, report export, theme
-app/src/test/            unit tests for the antenna mapping, /proc/cpuinfo parsing and formatters
+app/src/test/            unit tests for the antenna mapping, /proc/cpuinfo parsing, formatters,
+                         the storage total and the Basics card
 ```
 
 Every provider guards each row separately and checks the API level before calling newer APIs, so
 one failing call never blanks a section.
+
+Values that appear in more than one card are read once per refresh. The device and OS constants, memory, storage,
+battery, CPU, display and NFC providers each have a `read()` that takes one reading and a `section()` that formats
+it; the Basics card is built from those same readings and makes no system calls of its own.
 
 ## Dependency versions
 

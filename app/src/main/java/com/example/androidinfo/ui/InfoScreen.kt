@@ -42,15 +42,15 @@ import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.nfc.NfcAntennaData
 
-/** Long lists start collapsed so the hardware sections are reachable without much scrolling. */
-private val COLLAPSED_BY_DEFAULT = listOf("sensors", "connectivity", "features")
+/** Only the summary card starts open; every detail card opens on tap. */
+private val EXPANDED_BY_DEFAULT = listOf("basics")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     val context = LocalContext.current
     val sections by viewModel.sections.collectAsStateWithLifecycle()
-    var collapsed by rememberSaveable { mutableStateOf(COLLAPSED_BY_DEFAULT) }
+    var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
     var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
 
     // NFC, biometric enrolment and similar can change while the app is in the background.
@@ -88,9 +88,9 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                     items(sections, key = { it.id }) { section ->
                         SectionCard(
                             section = section,
-                            expanded = section.id !in collapsed,
+                            expanded = section.id in expanded,
                             onToggle = {
-                                collapsed = if (section.id in collapsed) collapsed - section.id else collapsed + section.id
+                                expanded = if (section.id in expanded) expanded - section.id else expanded + section.id
                             },
                             onAction = { action ->
                                 when (action) {

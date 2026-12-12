@@ -3,32 +3,31 @@ package com.example.androidinfo.data.providers
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import android.os.SystemClock
 import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
 
 object DeviceInfoProvider {
-    fun load(context: Context): InfoSection = InfoSection(
+    fun load(context: Context, build: BuildInfo): InfoSection = InfoSection(
         id = "device",
         title = "Device",
         groups = listOf(
             group {
-                row("Manufacturer") { Build.MANUFACTURER }
-                row("Brand") { Build.BRAND }
-                row("Model") { Build.MODEL }
-                row("Device (code name)") { Build.DEVICE }
-                row("Product") { Build.PRODUCT }
-                row("Board") { Build.BOARD }
-                row("Hardware") { Build.HARDWARE }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    row("SoC manufacturer") { Build.SOC_MANUFACTURER }
-                    row("SoC model") { Build.SOC_MODEL }
-                    rowIfPresent("SKU") { Build.SKU.takeUnless { it == Build.UNKNOWN } }
+                row("Manufacturer") { build.manufacturer }
+                row("Brand") { build.brand }
+                row("Model") { build.model }
+                row("Device (code name)") { build.device }
+                row("Product") { build.product }
+                row("Board") { build.board }
+                row("Hardware") { build.hardware }
+                if (build.apiLevel >= 31) {
+                    row("SoC manufacturer") { build.socManufacturer ?: "unknown" }
+                    row("SoC model") { build.socModel ?: "unknown" }
+                    rowIfPresent("SKU") { build.sku }
                 }
                 row("Form factor") { formFactor(context) }
-                row("Supported ABIs") { Build.SUPPORTED_ABIS.joinToString(", ") }
+                row("Supported ABIs") { build.supportedAbis.joinToString(", ") }
                 row("Uptime") { Formatters.duration(SystemClock.elapsedRealtime()) }
             },
         ),

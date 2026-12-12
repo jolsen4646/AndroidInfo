@@ -15,6 +15,15 @@ class FormattersTest {
     }
 
     @Test
+    fun storageBytes_usesDecimalUnits() {
+        assertEquals("999 B", Formatters.storageBytes(999))
+        assertEquals("16.00 GB", Formatters.storageBytes(16_000_000_000L))
+        assertEquals("7.19 GB", Formatters.storageBytes(7_190_000_000L))
+        assertEquals("128.00 GB", Formatters.storageBytes(128_000_000_000L))
+        assertEquals("1.00 TB", Formatters.storageBytes(1_000_000_000_000L))
+    }
+
+    @Test
     fun frequency() {
         assertEquals("300 MHz", Formatters.frequencyKhz(300_000))
         assertEquals("1.80 GHz", Formatters.frequencyKhz(1_804_800))
