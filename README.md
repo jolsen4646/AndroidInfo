@@ -140,7 +140,8 @@ guessing:
 
 ## Requirements
 
-- Android 6.0 (API 23) or later to run
+- Android 6.0 (API 23) or later to run. Android 6 support is intentional and should be kept: do not
+  raise `minSdk` above 23 to take a library update (see [Dependency versions](#dependency-versions)).
 - Android Studio with Android SDK platform 37 and JDK 11 or later to build
 
 ## Build and run
@@ -191,13 +192,21 @@ in place with the reason shown.
 
 ## Dependency versions
 
-The app is built with Kotlin and Jetpack Compose (Material 3). Two libraries are pinned below their
-latest releases because newer versions require API 24:
+The app is built with Kotlin and Jetpack Compose (Material 3), and uses only Google's AndroidX
+libraries; JUnit is used for the unit tests and is not packaged into the app.
 
-- Compose BOM `2026.09.00`
-- `androidx.biometric` `1.1.0`
+Android Studio reports newer versions of two libraries. They are deliberately held back, because
+the app supports Android 6.0 (API 23) and the newer releases require API 24:
 
-Raising `minSdk` to 24 would allow both to be updated.
+- **Compose BOM `2026.09.00`** — the last one that supports API 23. From `2026.11.01` the Compose
+  libraries (first seen in `material3-ripple` 1.5.0) declare a minimum of API 24, and the build
+  fails with "minSdkVersion 23 cannot be smaller than version 24". Those releases also need
+  Android SDK platform 37.1 to compile against.
+- **`androidx.biometric` `1.1.0`** — the next stable release, `1.4.0`, also requires API 24.
+
+Raising `minSdk` to 24 would allow both to be updated, but it would drop Android 6, which the app
+is meant to keep supporting for now. Leave these two versions pinned until that decision changes.
+Kotlin and the Gradle wrapper do not affect the minimum version and are kept current.
 
 ## Tested on
 
