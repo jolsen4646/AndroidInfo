@@ -1,4 +1,4 @@
-package com.example.androidinfo.data.providers
+package com.example.androidinfo.data.readers
 
 /** Decodes the `CPU implementer` / `CPU part` IDs that ARM kernels print in /proc/cpuinfo. */
 object ArmCoreNames {

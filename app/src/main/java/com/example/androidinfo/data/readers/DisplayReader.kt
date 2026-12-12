@@ -1,4 +1,4 @@
-package com.example.androidinfo.data.providers
+package com.example.androidinfo.data.readers
 
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -6,13 +6,8 @@ import android.os.Build
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.RoundedCorner
-import android.view.Surface
 import androidx.annotation.RequiresApi
-import com.example.androidinfo.data.Formatters
-import com.example.androidinfo.data.InfoGroup
-import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.UNAVAILABLE
-import com.example.androidinfo.data.group
 import com.example.androidinfo.data.guarded
 import com.example.androidinfo.data.yesNo
 import java.util.Locale
@@ -43,17 +38,11 @@ data class DisplaySnapshot(
     val isDefault: Boolean get() = id == Display.DEFAULT_DISPLAY
 }
 
-object DisplayInfoProvider {
+object DisplayReader {
     fun read(context: Context): List<DisplaySnapshot> {
         val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         return displayManager.displays.map(::readDisplay)
     }
-
-    fun section(displays: List<DisplaySnapshot>): InfoSection = InfoSection(
-        id = "displays",
-        title = "Displays",
-        groups = displays.map(::displayGroup),
-    )
 
     @Suppress("DEPRECATION") // getRealMetrics is the only per-display source of xdpi/ydpi.
     private fun readDisplay(display: Display): DisplaySnapshot {
@@ -92,25 +81,6 @@ object DisplayInfoProvider {
         )
     }
 
-    private fun displayGroup(display: DisplaySnapshot): InfoGroup =
-        group("Display ${display.id}: ${display.name}") {
-            row("Resolution") { "${display.widthPx} × ${display.heightPx} px" }
-            row("Pixel density") { "${display.densityDpi} dpi (${densityBucket(display.densityDpi)})" }
-            row("Exact density") { String.format(Locale.US, "%.1f × %.1f ppi", display.xdpi, display.ydpi) }
-            row("Physical size") {
-                Formatters.physicalSize(display.widthPx, display.heightPx, display.xdpi, display.ydpi)
-            }
-            row("Density scale") { "${display.densityScale}×" }
-            row("Refresh rate") { String.format(Locale.US, "%.1f Hz", display.refreshRate) }
-            row("Supported modes") { display.supportedModes.joinToString("\n") }
-            row("Rotation") { rotationName(display.rotation) }
-            row("State") { stateName(display.state) }
-            display.hdr?.let { row("HDR") { it } }
-            display.wideColorGamut?.let { row("Wide colour gamut") { it } }
-            display.cutout?.let { row("Cutout") { it } }
-            display.roundedCorners?.let { row("Rounded corners") { it } }
-        }
-
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun cutout(display: Display): String {
         val rects = display.cutout?.boundingRects.orEmpty()
@@ -145,28 +115,4 @@ object DisplayInfoProvider {
         return if (types.isEmpty()) "Not supported" else types.joinToString(", ")
     }
 
-    private fun densityBucket(dpi: Int): String = when {
-        dpi <= DisplayMetrics.DENSITY_LOW -> "ldpi"
-        dpi <= DisplayMetrics.DENSITY_MEDIUM -> "mdpi"
-        dpi <= DisplayMetrics.DENSITY_HIGH -> "hdpi"
-        dpi <= DisplayMetrics.DENSITY_XHIGH -> "xhdpi"
-        dpi <= DisplayMetrics.DENSITY_XXHIGH -> "xxhdpi"
-        else -> "xxxhdpi"
-    }
-
-    private fun rotationName(rotation: Int): String = when (rotation) {
-        Surface.ROTATION_0 -> "0°"
-        Surface.ROTATION_90 -> "90°"
-        Surface.ROTATION_180 -> "180°"
-        Surface.ROTATION_270 -> "270°"
-        else -> "Unknown"
-    }
-
-    private fun stateName(state: Int): String = when (state) {
-        Display.STATE_ON -> "On"
-        Display.STATE_OFF -> "Off"
-        Display.STATE_DOZE, Display.STATE_DOZE_SUSPEND -> "Doze"
-        Display.STATE_VR -> "VR"
-        else -> "Unknown"
-    }
 }

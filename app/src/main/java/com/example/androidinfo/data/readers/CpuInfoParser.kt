@@ -1,4 +1,4 @@
-package com.example.androidinfo.data.providers
+package com.example.androidinfo.data.readers
 
 /** One `processor` block of /proc/cpuinfo. */
 data class CpuCore(

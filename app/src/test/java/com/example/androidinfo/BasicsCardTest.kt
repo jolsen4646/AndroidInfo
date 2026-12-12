@@ -1,23 +1,24 @@
 package com.example.androidinfo
 
 import com.example.androidinfo.data.UNAVAILABLE
-import com.example.androidinfo.data.providers.BasicsInfoProvider
-import com.example.androidinfo.data.providers.BatterySnapshot
-import com.example.androidinfo.data.providers.CpuSnapshot
-import com.example.androidinfo.data.providers.BuildInfo
-import com.example.androidinfo.data.providers.DisplaySnapshot
-import com.example.androidinfo.data.providers.MemorySnapshot
-import com.example.androidinfo.data.providers.NfcSnapshot
-import com.example.androidinfo.data.providers.ParsedCpuInfo
-import com.example.androidinfo.data.providers.CpuInfoParser
-import com.example.androidinfo.data.providers.SpaceUsage
-import com.example.androidinfo.data.providers.StorageSnapshot
-import com.example.androidinfo.data.providers.VolumeSnapshot
+import com.example.androidinfo.data.cards.BasicsCard
+import com.example.androidinfo.data.readers.BatterySnapshot
+import com.example.androidinfo.data.readers.CpuSnapshot
+import com.example.androidinfo.data.readers.BuildInfo
+import com.example.androidinfo.data.readers.DisplaySnapshot
+import com.example.androidinfo.data.readers.FeaturesSnapshot
+import com.example.androidinfo.data.readers.MemorySnapshot
+import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.ParsedCpuInfo
+import com.example.androidinfo.data.readers.CpuInfoParser
+import com.example.androidinfo.data.readers.SpaceUsage
+import com.example.androidinfo.data.readers.StorageSnapshot
+import com.example.androidinfo.data.readers.VolumeSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class BasicsInfoProviderTest {
+class BasicsCardTest {
     private val gb = 1024L * 1024 * 1024
     private val storageGb = 1_000_000_000L
     private fun build(manufacturer: String = "Google", model: String = "Pixel 10") = BuildInfo(
@@ -45,15 +46,14 @@ class BasicsInfoProviderTest {
     )
     private val external = display.copy(id = 3, name = "HDMI", widthPx = 1920, heightPx = 1080)
 
-    private fun nfc(adapter: Boolean = true, declared: Boolean = true, enabled: Boolean? = true) = NfcSnapshot(
-        adapter, declared, enabled, null, null, null, null, null, null, "n/a",
-    )
+    private fun nfc(adapter: Boolean = true, enabled: Boolean? = true) = NfcSnapshot(adapter, enabled, null, null)
 
     private fun rows(
         storage: StorageSnapshot? = storage(),
         displays: List<DisplaySnapshot>? = listOf(display),
         nfc: NfcSnapshot? = nfc(),
-    ) = BasicsInfoProvider.section(build(), cpu, memory, storage, battery, displays, nfc)
+        features: FeaturesSnapshot? = FeaturesSnapshot(mapOf("android.hardware.nfc" to 0)),
+    ) = BasicsCard.section(build(), cpu, memory, storage, battery, displays, nfc, features)
         .groups.single().items.associateBy { it.label }
 
     @Test
@@ -79,7 +79,7 @@ class BasicsInfoProviderTest {
     fun nfcRow_reportsPresenceAndState() {
         assertEquals("Present, enabled", rows().getValue("NFC").value)
         assertEquals("Present, disabled", rows(nfc = nfc(enabled = false)).getValue("NFC").value)
-        assertEquals("Not present", rows(nfc = nfc(adapter = false, declared = false, enabled = null)).getValue("NFC").value)
+        assertEquals("Not present", rows(nfc = nfc(adapter = false, enabled = null), features = FeaturesSnapshot(emptyMap())).getValue("NFC").value)
         assertEquals(
             "Declared, but no NFC adapter is available",
             rows(nfc = nfc(adapter = false, enabled = null)).getValue("NFC").value,
@@ -101,8 +101,8 @@ class BasicsInfoProviderTest {
 
     @Test
     fun manufacturerIsNotRepeatedWhenTheModelStartsWithIt() {
-        val section = BasicsInfoProvider.section(
-            build("samsung", "Samsung Galaxy"), null, null, null, null, null, null,
+        val section = BasicsCard.section(
+            build("samsung", "Samsung Galaxy"), null, null, null, null, null, null, null,
         )
         val rows = section.groups.single().items.associateBy { it.label }
         assertEquals("Samsung Galaxy", rows.getValue("Device").value)
@@ -110,8 +110,8 @@ class BasicsInfoProviderTest {
 
     @Test
     fun placeholderManufacturerIsLeftOut() {
-        val section = BasicsInfoProvider.section(
-            build("unknown", "Android SDK built for x86"), null, null, null, null, null, null,
+        val section = BasicsCard.section(
+            build("unknown", "Android SDK built for x86"), null, null, null, null, null, null, null,
         )
         val rows = section.groups.single().items.associateBy { it.label }
         assertEquals("Android SDK built for x86", rows.getValue("Device").value)
@@ -119,7 +119,7 @@ class BasicsInfoProviderTest {
 
     @Test
     fun missingReadings_showAsUnavailable() {
-        val rows = BasicsInfoProvider.section(build(), null, null, null, null, null, null)
+        val rows = BasicsCard.section(build(), null, null, null, null, null, null, null)
             .groups.single().items.associateBy { it.label }
         for (label in listOf("Processor", "Memory", "Storage", "Display", "Battery", "NFC")) {
             assertEquals(label, UNAVAILABLE, rows.getValue(label).value)

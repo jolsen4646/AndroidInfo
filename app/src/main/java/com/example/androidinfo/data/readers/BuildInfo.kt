@@ -1,4 +1,4 @@
-package com.example.androidinfo.data.providers
+package com.example.androidinfo.data.readers
 
 import android.os.Build
 

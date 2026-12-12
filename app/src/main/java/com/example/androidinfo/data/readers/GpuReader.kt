@@ -1,47 +1,36 @@
-package com.example.androidinfo.data.providers
+package com.example.androidinfo.data.readers
 
 import android.app.ActivityManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
-import android.os.Build
-import com.example.androidinfo.data.InfoSection
-import com.example.androidinfo.data.group
+import com.example.androidinfo.data.guarded
 
-object GpuInfoProvider {
+data class GpuSnapshot(
+    val vendor: String?,
+    val renderer: String?,
+    /** Version string from the driver, or failing that the version the system declares. */
+    val glVersion: String?,
+    val extensionCount: Int?,
+)
+
+object GpuReader {
     private data class GlStrings(val vendor: String?, val renderer: String?, val version: String?, val extensions: Int)
 
     /** The GPU cannot change at runtime, and creating a GL context is not free. */
     private val glStrings: GlStrings? by lazy { queryGl(3) ?: queryGl(2) }
 
-    fun load(context: Context): InfoSection {
+    fun read(context: Context): GpuSnapshot {
         val gl = glStrings
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return InfoSection(
-            id = "gpu",
-            title = "GPU",
-            groups = listOf(
-                group {
-                    row("Vendor") { gl?.vendor }
-                    row("Renderer") { gl?.renderer }
-                    row("OpenGL ES version") { gl?.version ?: activityManager.deviceConfigurationInfo.glEsVersion }
-                    row("OpenGL extensions") { gl?.extensions }
-                    row("Vulkan") { vulkan(context) }
-                },
-            ),
+        return GpuSnapshot(
+            vendor = gl?.vendor,
+            renderer = gl?.renderer,
+            glVersion = gl?.version ?: guarded {
+                (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).deviceConfigurationInfo.glEsVersion
+            },
+            extensionCount = gl?.extensions,
         )
-    }
-
-    private fun vulkan(context: Context): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return "Not supported"
-        val feature = context.packageManager.systemAvailableFeatures
-            .firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }
-            ?: return "Not supported"
-        // Packed as VK_MAKE_VERSION: major in bits 22+, minor in 12..21, patch in 0..11.
-        val v = feature.version
-        return "${v shr 22}.${(v shr 12) and 0x3ff}.${v and 0xfff}"
     }
 
     /** Reads the driver strings from a throwaway off-screen context; null if EGL setup fails. */

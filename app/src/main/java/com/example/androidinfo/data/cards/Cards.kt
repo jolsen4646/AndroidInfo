@@ -1,0 +1,66 @@
+package com.example.androidinfo.data.cards
+
+import com.example.androidinfo.data.DeviceReadings
+import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.UNAVAILABLE
+import com.example.androidinfo.data.group
+
+/**
+ * Builds every card, in display order, from one set of readings. Cards are pure formatting:
+ * they never read the system themselves, so a value shown in several cards is read once and
+ * cannot differ between them.
+ */
+object Cards {
+    fun build(r: DeviceReadings): List<InfoSection> {
+        val build = r.build
+        val live = r.live
+        val static = r.static
+        return listOf(
+            safely("basics", "Basics") {
+                BasicsCard.section(
+                    build, live.cpu, live.memory, live.storage, live.battery, static.displays, static.nfc,
+                    static.features,
+                )
+            },
+            safely("device", "Device") { DeviceCard.section(build, static.system, live.uptimeMs) },
+            safely("os", "Operating system") { OsCard.section(build, static.system) },
+            card(r, "cpu", "CPU", live.cpu) { CpuCard.section(it, static.system) },
+            card(r, "memory", "Memory", live.memory) { MemoryCard.section(it) },
+            card(r, "storage", "Storage", live.storage) { StorageCard.section(it) },
+            card(r, "displays", "Displays", static.displays) { DisplayCard.section(it) },
+            card(r, "cameras", "Cameras", static.cameras) { CameraCard.section(it) },
+            card(r, "biometrics", "Biometrics", static.biometrics) { BiometricCard.section(it, static.features, build) },
+            card(r, "nfc", "NFC", static.nfc) { NfcCard.section(it, static.features, build) },
+            card(r, "battery", "Battery", live.battery) { BatteryCard.section(it) },
+            card(r, "gpu", "GPU", static.gpu) { GpuCard.section(it, static.features, build) },
+            card(r, "sensors", "Sensors", static.sensors) { SensorCard.section(it) },
+            card(r, "features", "Connectivity", static.features, id = "connectivity") {
+                ConnectivityCard.section(it, static.wifi, build)
+            },
+            card(r, "features", "System features", static.features) { FeaturesCard.section(it) },
+        )
+    }
+
+    /**
+     * A card whose main reading failed still appears, carrying the reason, not a gap.
+     * [reading] is the name the reading was taken under; [id] is the card's own id.
+     */
+    private inline fun <T : Any> card(
+        r: DeviceReadings,
+        reading: String,
+        title: String,
+        snapshot: T?,
+        id: String = reading,
+        crossinline section: (T) -> InfoSection,
+    ): InfoSection =
+        if (snapshot == null) errorSection(id, title, r.error(reading)) else safely(id, title) { section(snapshot) }
+
+    private inline fun safely(id: String, title: String, section: () -> InfoSection): InfoSection = try {
+        section()
+    } catch (t: Throwable) {
+        errorSection(id, title, "${t.javaClass.simpleName}: ${t.message}")
+    }
+
+    private fun errorSection(id: String, title: String, reason: String?): InfoSection =
+        InfoSection(id, title, listOf(group { row("Error") { "$UNAVAILABLE: ${reason ?: "no reading"}" } }))
+}

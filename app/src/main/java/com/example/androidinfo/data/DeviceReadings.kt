@@ -1,0 +1,50 @@
+package com.example.androidinfo.data
+
+import com.example.androidinfo.data.readers.BatterySnapshot
+import com.example.androidinfo.data.readers.BiometricSnapshot
+import com.example.androidinfo.data.readers.BuildInfo
+import com.example.androidinfo.data.readers.CameraSnapshot
+import com.example.androidinfo.data.readers.CpuSnapshot
+import com.example.androidinfo.data.readers.DisplaySnapshot
+import com.example.androidinfo.data.readers.FeaturesSnapshot
+import com.example.androidinfo.data.readers.GpuSnapshot
+import com.example.androidinfo.data.readers.MemorySnapshot
+import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.SensorSnapshot
+import com.example.androidinfo.data.readers.StorageSnapshot
+import com.example.androidinfo.data.readers.SystemSnapshot
+import com.example.androidinfo.data.readers.WifiSnapshot
+
+/**
+ * Everything read from the device, in one place. Each value is read once, by a reader, and
+ * then shown by as many cards as need it. A null snapshot means that reader failed; the
+ * reason is in `errors` under the reading's name.
+ */
+data class DeviceReadings(val build: BuildInfo, val live: LiveReadings, val static: StaticReadings) {
+    fun error(reading: String): String? = live.errors[reading] ?: static.errors[reading]
+}
+
+/** Readings whose values move; taken every second while the app is visible. */
+data class LiveReadings(
+    val uptimeMs: Long?,
+    val cpu: CpuSnapshot?,
+    val memory: MemorySnapshot?,
+    val storage: StorageSnapshot?,
+    val battery: BatterySnapshot?,
+    val errors: Map<String, String>,
+)
+
+/** Readings that change only on hardware or settings events; taken on resume and on those events. */
+data class StaticReadings(
+    val system: SystemSnapshot?,
+    val features: FeaturesSnapshot?,
+    val displays: List<DisplaySnapshot>?,
+    val cameras: List<CameraSnapshot>?,
+    val biometrics: BiometricSnapshot?,
+    val nfc: NfcSnapshot?,
+    val gpu: GpuSnapshot?,
+    val sensors: List<SensorSnapshot>?,
+    /** Null also when the device has no Wi-Fi service; see `errors` to tell the two apart. */
+    val wifi: WifiSnapshot?,
+    val errors: Map<String, String>,
+)

@@ -1,4 +1,4 @@
-package com.example.androidinfo.data.providers
+package com.example.androidinfo.data.readers
 
 import android.app.admin.DevicePolicyManager
 import android.app.usage.StorageStatsManager
@@ -9,15 +9,8 @@ import android.os.StatFs
 import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
 import androidx.annotation.RequiresApi
-import com.example.androidinfo.data.Formatters
-import com.example.androidinfo.data.InfoGroup
-import com.example.androidinfo.data.InfoItem
-import com.example.androidinfo.data.InfoSection
-import com.example.androidinfo.data.NOT_EXPOSED
 import com.example.androidinfo.data.SysFs
-import com.example.androidinfo.data.group
 import com.example.androidinfo.data.guarded
-import com.example.androidinfo.data.yesNo
 import java.io.File
 
 /** Size of one filesystem. */
@@ -92,8 +85,8 @@ data class StorageSnapshot(
     }
 }
 
-/** Storage devices and volumes. Polled once a second so hot-plugged media appears. */
-object StorageInfoProvider {
+/** Reads storage devices and volumes. Polled once a second so hot-plugged media appears. */
+object StorageReader {
     fun read(context: Context): StorageSnapshot {
         val capacitySupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
         val ufs = listOf("sda", "sdb", "sdc").firstOrNull { File("/sys/block/$it").exists() }
@@ -128,45 +121,6 @@ object StorageInfoProvider {
             volumes = volumes,
         )
     }
-
-    fun section(storage: StorageSnapshot): InfoSection = InfoSection(
-        id = "storage",
-        title = "Storage",
-        groups = listOf(
-            group("Internal storage") {
-                if (storage.deviceCapacitySupported) {
-                    row("Capacity (device)") { storage.deviceCapacityBytes?.let(Formatters::storageBytes) }
-                }
-                storage.data?.let { item(usageItem("Data partition", it)) }
-                storage.system?.let { item(usageItem("System partition", it)) }
-                row("Filesystem (/data)") { storage.dataFilesystem }
-                row("Encryption") { storage.encryption }
-            },
-            group("Storage hardware") {
-                row("Make") { storage.hardwareMake ?: NOT_EXPOSED }
-                row("Model") { storage.hardwareModel ?: NOT_EXPOSED }
-                row("Type") { storage.hardwareType ?: NOT_EXPOSED }
-            },
-        ) + storage.volumes.map(::volumeGroup),
-    )
-
-    private fun volumeGroup(volume: VolumeSnapshot): InfoGroup = group("Volume: ${volume.title}") {
-        volume.space?.let { item(usageItem("Space", it)) }
-        rowIfPresent("Path") { volume.path }
-        rowIfPresent("Filesystem") { volume.filesystem }
-        row("State") { volume.state }
-        row("Primary") { yesNo(volume.primary) }
-        row("Removable") { yesNo(volume.removable) }
-        row("Emulated") { yesNo(volume.emulated) }
-        rowIfPresent("UUID") { volume.uuid }
-    }
-
-    private fun usageItem(label: String, space: SpaceUsage): InfoItem = InfoItem(
-        label,
-        "${Formatters.storageBytes(space.usedBytes)} used of ${Formatters.storageBytes(space.totalBytes)}\n" +
-            "${Formatters.storageBytes(space.availableBytes)} free",
-        space.usedFraction,
-    )
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun deviceCapacity(context: Context): Long {

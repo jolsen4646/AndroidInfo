@@ -1,9 +1,18 @@
-package com.example.androidinfo.data.providers
+package com.example.androidinfo.data.cards
 
 import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
+import com.example.androidinfo.data.readers.BatterySnapshot
+import com.example.androidinfo.data.readers.BuildInfo
+import com.example.androidinfo.data.readers.CpuSnapshot
+import com.example.androidinfo.data.readers.DisplaySnapshot
+import com.example.androidinfo.data.readers.FeaturesSnapshot
+import com.example.androidinfo.data.readers.MemorySnapshot
+import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.StorageSnapshot
+import com.example.androidinfo.data.readers.StorageTotals
 
 /**
  * The headline facts, shown in the first card.
@@ -11,7 +20,7 @@ import com.example.androidinfo.data.group
  * This makes no system calls of its own: it is built only from the readings that also feed
  * the detail cards, so the two can never disagree. A null reading shows as "Unavailable".
  */
-object BasicsInfoProvider {
+object BasicsCard {
     fun section(
         build: BuildInfo,
         cpu: CpuSnapshot?,
@@ -20,6 +29,7 @@ object BasicsInfoProvider {
         battery: BatterySnapshot?,
         displays: List<DisplaySnapshot>?,
         nfc: NfcSnapshot?,
+        features: FeaturesSnapshot?,
     ): InfoSection = InfoSection(
         id = "basics",
         title = "Basics",
@@ -72,13 +82,13 @@ object BasicsInfoProvider {
 
                 val percent = battery?.percent
                 if (percent != null) {
-                    val status = BatteryInfoProvider.statusName(battery.status)
+                    val status = BatteryCard.statusName(battery.status)
                     item(InfoItem("Battery", listOfNotNull("$percent%", status).joinToString(" · "), battery.fraction))
                 } else {
                     row("Battery") { null }
                 }
 
-                row("NFC") { nfc?.let(::nfcState) }
+                row("NFC") { nfc?.let { nfcState(it, features) } }
             },
         ),
     )
@@ -89,8 +99,8 @@ object BasicsInfoProvider {
         return if (advertised == totals.totalBytes) "" else "\n${Formatters.storageBytes(advertised)} advertised"
     }
 
-    private fun nfcState(nfc: NfcSnapshot): String = when {
-        !nfc.adapterPresent && nfc.featureDeclared -> nfc.presence
+    private fun nfcState(nfc: NfcSnapshot, features: FeaturesSnapshot?): String = when {
+        !nfc.adapterPresent && NfcCard.presence(nfc, features) != "No" -> NfcCard.presence(nfc, features)
         !nfc.adapterPresent -> "Not present"
         nfc.enabled == true -> "Present, enabled"
         nfc.enabled == false -> "Present, disabled"

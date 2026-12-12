@@ -1,8 +1,8 @@
 package com.example.androidinfo
 
-import com.example.androidinfo.data.providers.SpaceUsage
-import com.example.androidinfo.data.providers.StorageSnapshot
-import com.example.androidinfo.data.providers.VolumeSnapshot
+import com.example.androidinfo.data.readers.SpaceUsage
+import com.example.androidinfo.data.readers.StorageSnapshot
+import com.example.androidinfo.data.readers.VolumeSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -1,6 +1,6 @@
 package com.example.androidinfo
 
-import com.example.androidinfo.data.providers.CpuInfoParser
+import com.example.androidinfo.data.readers.CpuInfoParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

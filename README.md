@@ -84,20 +84,32 @@ On Windows use `gradlew.bat`. The debug APK is written to `app/build/outputs/apk
 ```
 app/src/main/java/com/example/androidinfo/
   MainActivity.kt        single activity, hosts the Compose UI
-  data/                  section/group/row models, formatters, safe sysfs and procfs readers
-  data/providers/        one provider per section; each returns an InfoSection
+  data/                  section/group/row models, formatters, DeviceReadings (every reading in one object)
+  data/readers/          one reader per area; the only code that touches the system
+  data/cards/            one card per section; pure formatting of readings, plus Cards.build
   nfc/                   antenna position to screen coordinate mapping
   ui/                    screen, rows, antenna overlay, view model, report export, theme
 app/src/test/            unit tests for the antenna mapping, /proc/cpuinfo parsing, formatters,
-                         the storage total and the Basics card
+                         the storage total, the Basics card, and the rule that cards stay pure
 ```
 
-Every provider guards each row separately and checks the API level before calling newer APIs, so
-one failing call never blanks a section.
+### Read once, show many
 
-Values that appear in more than one card are read once per refresh. The device and OS constants, memory, storage,
-battery, CPU, display and NFC providers each have a `read()` that takes one reading and a `section()` that formats
-it; the Basics card is built from those same readings and makes no system calls of its own.
+Every value is read from the device once per refresh and then shown by as many cards as need it:
+
+1. **Readers** (`data/readers/`) are the only code allowed to call Android APIs or read `/proc` and
+   `/sys`. Each `read()` returns an immutable snapshot of raw values.
+2. **`DeviceReadings`** holds every snapshot. The view model fills it: fast-changing readings once a
+   second, the rest on resume and on hardware events.
+3. **Cards** (`data/cards/`) turn snapshots into rows. They take no `Context` and make no system calls,
+   so a value shown in several cards cannot differ between them.
+4. **`Cards.build(readings)`** builds every card from the same `DeviceReadings`.
+
+A unit test (`CardsArePureTest`) scans `data/cards/` and fails if a card reaches for the system.
+
+Each row is guarded separately, and newer APIs are checked against the API level before they are
+called, so one failing call never blanks a section. A reader that fails outright leaves its card
+in place with the reason shown.
 
 ## Dependency versions
 
