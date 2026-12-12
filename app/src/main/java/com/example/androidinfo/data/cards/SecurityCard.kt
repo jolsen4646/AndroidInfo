@@ -15,6 +15,14 @@ import com.example.androidinfo.data.yesNo
 /** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
 @SuppressLint("InlinedApi")
 object SecurityCard {
+    /** Shared with the summary card, so both describe the one reading the same way. */
+    fun developerOptions(security: SecuritySnapshot): String? = security.developerOptions?.let { if (it) "On" else "Off" }
+
+    fun usbDebugging(security: SecuritySnapshot): String? = security.usbDebugging?.let { if (it) "On" else "Off" }
+
+    fun wirelessDebugging(security: SecuritySnapshot): String? =
+        security.wirelessDebugging?.let { if (it) "On" else "Off" }
+
     /** [nowMs] is the wall-clock time of the reading, used only for the patch age. */
     fun section(
         security: SecuritySnapshot,
@@ -93,8 +101,9 @@ object SecurityCard {
                     }
                 },
                 group("Integrity indicators") {
-                    row("Developer options") { security.developerOptions?.let { if (it) "On" else "Off" } }
-                    row("USB debugging") { security.usbDebugging?.let { if (it) "On" else "Off" } }
+                    row("Developer options") { developerOptions(security) }
+                    row("USB debugging") { usbDebugging(security) }
+                    if (build.apiLevel >= Api.R) row("Wireless debugging") { wirelessDebugging(security) }
                     row("Build signing") {
                         build.tags?.let { if ("test-keys" in it) "Test keys (not an official build)" else "Release keys" }
                     }

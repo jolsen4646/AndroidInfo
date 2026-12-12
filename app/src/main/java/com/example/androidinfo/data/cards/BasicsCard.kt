@@ -1,5 +1,6 @@
 package com.example.androidinfo.data.cards
 
+import com.example.androidinfo.data.Api
 import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
@@ -11,6 +12,7 @@ import com.example.androidinfo.data.readers.DisplaySnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.MemorySnapshot
 import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.SecuritySnapshot
 import com.example.androidinfo.data.readers.StorageSnapshot
 import com.example.androidinfo.data.readers.StorageTotals
 
@@ -30,6 +32,7 @@ object BasicsCard {
         displays: List<DisplaySnapshot>?,
         nfc: NfcSnapshot?,
         features: FeaturesSnapshot?,
+        security: SecuritySnapshot?,
     ): InfoSection = InfoSection(
         id = "basics",
         title = "Basics",
@@ -89,6 +92,11 @@ object BasicsCard {
                 }
 
                 row("NFC") { nfc?.let { nfcState(it, features) } }
+                row("Developer options") { security?.let(SecurityCard::developerOptions) }
+                row("USB debugging") { security?.let(SecurityCard::usbDebugging) }
+                if (build.apiLevel >= Api.R) {
+                    row("Wireless debugging") { security?.let(SecurityCard::wirelessDebugging) }
+                }
             },
         ),
     )

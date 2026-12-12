@@ -24,6 +24,8 @@ data class SecuritySnapshot(
     val deviceSecure: Boolean?,
     val developerOptions: Boolean?,
     val usbDebugging: Boolean?,
+    /** Debugging over Wi-Fi; null before API 30, where it does not exist, or if the device will not say. */
+    val wirelessDebugging: Boolean?,
     /** Null when the device has no Widevine DRM. */
     val widevine: WidevineSnapshot?,
     /** A `su` binary was found; a hint of root, not proof either way. */
@@ -53,6 +55,8 @@ object SecurityReader {
         },
         developerOptions = globalFlag(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
         usbDebugging = globalFlag(context, Settings.Global.ADB_ENABLED),
+        // The key has no public constant, but is readable by name.
+        wirelessDebugging = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) globalFlag(context, "adb_wifi_enabled") else null,
         widevine = widevine,
         suBinaryFound = suPaths.any { guarded { File(it).exists() } == true },
         verifiedBootState = verifiedBootState,

@@ -9,6 +9,7 @@ import com.example.androidinfo.data.readers.DisplaySnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.MemorySnapshot
 import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.SecuritySnapshot
 import com.example.androidinfo.data.readers.ParsedCpuInfo
 import com.example.androidinfo.data.readers.CpuInfoParser
 import com.example.androidinfo.data.readers.SpaceUsage
@@ -48,12 +49,16 @@ class BasicsCardTest {
 
     private fun nfc(adapter: Boolean = true, enabled: Boolean? = true) = NfcSnapshot(adapter, enabled, null, null)
 
+    private fun security(developerOptions: Boolean? = false, usb: Boolean? = false, wireless: Boolean? = false) =
+        SecuritySnapshot(true, developerOptions, usb, wireless, null, false, null, null, null)
+
     private fun rows(
         storage: StorageSnapshot? = storage(),
         displays: List<DisplaySnapshot>? = listOf(display),
         nfc: NfcSnapshot? = nfc(),
         features: FeaturesSnapshot? = FeaturesSnapshot(mapOf("android.hardware.nfc" to 0)),
-    ) = BasicsCard.section(build(), cpu, memory, storage, battery, displays, nfc, features)
+        security: SecuritySnapshot? = security(),
+    ) = BasicsCard.section(build(), cpu, memory, storage, battery, displays, nfc, features, security)
         .groups.single().items.associateBy { it.label }
 
     @Test
@@ -102,7 +107,7 @@ class BasicsCardTest {
     @Test
     fun manufacturerIsNotRepeatedWhenTheModelStartsWithIt() {
         val section = BasicsCard.section(
-            build("samsung", "Samsung Galaxy"), null, null, null, null, null, null, null,
+            build("samsung", "Samsung Galaxy"), null, null, null, null, null, null, null, null,
         )
         val rows = section.groups.single().items.associateBy { it.label }
         assertEquals("Samsung Galaxy", rows.getValue("Device").value)
@@ -111,7 +116,7 @@ class BasicsCardTest {
     @Test
     fun placeholderManufacturerIsLeftOut() {
         val section = BasicsCard.section(
-            build("unknown", "Android SDK built for x86"), null, null, null, null, null, null, null,
+            build("unknown", "Android SDK built for x86"), null, null, null, null, null, null, null, null,
         )
         val rows = section.groups.single().items.associateBy { it.label }
         assertEquals("Android SDK built for x86", rows.getValue("Device").value)
@@ -119,10 +124,28 @@ class BasicsCardTest {
 
     @Test
     fun missingReadings_showAsUnavailable() {
-        val rows = BasicsCard.section(build(), null, null, null, null, null, null, null)
+        val rows = BasicsCard.section(build(), null, null, null, null, null, null, null, null)
             .groups.single().items.associateBy { it.label }
         for (label in listOf("Processor", "Memory", "Storage", "Display", "Battery", "NFC")) {
             assertEquals(label, UNAVAILABLE, rows.getValue(label).value)
         }
+    }
+
+    @Test
+    fun developerOptionsStateIsShown() {
+        assertEquals("Off", rows().getValue("Developer options").value)
+        assertEquals("On", rows(security = security(developerOptions = true)).getValue("Developer options").value)
+        assertEquals(UNAVAILABLE, rows(security = security(developerOptions = null)).getValue("Developer options").value)
+        assertEquals(UNAVAILABLE, rows(security = null).getValue("Developer options").value)
+    }
+
+    @Test
+    fun debuggingStateIsShown() {
+        assertEquals("Off", rows().getValue("USB debugging").value)
+        assertEquals("Off", rows().getValue("Wireless debugging").value)
+        val on = rows(security = security(usb = true, wireless = true))
+        assertEquals("On", on.getValue("USB debugging").value)
+        assertEquals("On", on.getValue("Wireless debugging").value)
+        assertEquals(UNAVAILABLE, rows(security = security(wireless = null)).getValue("Wireless debugging").value)
     }
 }

@@ -19,7 +19,7 @@ object Cards {
             safely("basics", "Basics") {
                 BasicsCard.section(
                     build, live.cpu, live.memory, live.storage, live.battery, static.displays, static.nfc,
-                    static.features,
+                    static.features, static.security,
                 )
             },
             safely("device", "Device") { DeviceCard.section(build, static.system, live.uptimeMs) },
