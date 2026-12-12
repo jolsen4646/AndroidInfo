@@ -21,6 +21,7 @@ import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.CellularSnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.GnssSatelliteSnapshot
+import com.example.androidinfo.data.readers.IdentifiersSnapshot
 import com.example.androidinfo.data.readers.LocationSnapshot
 import com.example.androidinfo.data.readers.NetworkLinkSnapshot
 import com.example.androidinfo.data.readers.NetworkSnapshot
@@ -84,6 +85,11 @@ class GatedRowsTest {
             ),
             errors = emptyMap(),
         )
+        val oldPhone = hasPhone && apiLevel < 29
+        val identifiers = IdentifiersSnapshot(
+            "My phone", null, if (oldPhone) "IMEI-1" else null, if (oldPhone) "SIM-SERIAL-1" else null,
+            null, null, "BOOT-ID-1", 12, "ANDROID-ID-1", "00ff",
+        )
         val static = StaticReadings(
             system = null, features = features, displays = null, cameras = null, biometrics = null, security = null,
             nfc = null, gpu = null, sensors = null, wifi = null,
@@ -109,6 +115,7 @@ class GatedRowsTest {
                 name = if (hasBluetooth) "Pixel 10" else null,
                 pairedDevices = if (hasBluetooth) listOf(PairedDeviceSnapshot("Buds", 3, 0x0400)) else null,
             ),
+            identifiers = identifiers,
             permissions = PermissionsSnapshot(mapOf(LOCATION to location, PHONE to phone, BLUETOOTH to bluetooth), precise),
             errors = emptyMap(),
         )

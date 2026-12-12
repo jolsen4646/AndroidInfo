@@ -37,7 +37,7 @@ enum class PermissionGroup(
     PHONE(
         key = "phone",
         access = "phone",
-        unlocks = "Phone number, per-SIM details, network type on Android 12 and older",
+        unlocks = "Phone number, per-SIM details, network type on Android 12 and older, IMEI and SIM serial on Android 9 and older",
         permissions = listOf(
             AndroidPermission("android.permission.READ_PHONE_STATE"),
             AndroidPermission("android.permission.READ_PHONE_NUMBERS", minSdk = Api.O),

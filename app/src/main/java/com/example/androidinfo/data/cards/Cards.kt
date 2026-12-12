@@ -36,6 +36,9 @@ object Cards {
                 )
             },
             safely("device", "Device") { DeviceCard.section(build, static.system, live.uptimeMs) },
+            card(r, "identifiers", IdentifiersCard.TITLE, static.identifiers, id = IdentifiersCard.ID) {
+                IdentifiersCard.section(it, live.storage?.volumes, gates, build, live.uptimeMs, live.wallClockMs)
+            },
             safely("os", "Operating system") { OsCard.section(build, static.system) },
             card(r, "platform", "Platform components", static.platform) { PlatformCard.section(it, build) },
             card(r, "security", "Security", static.security) {

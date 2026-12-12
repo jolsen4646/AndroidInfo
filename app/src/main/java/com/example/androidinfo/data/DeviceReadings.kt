@@ -17,6 +17,7 @@ import com.example.androidinfo.data.readers.LocationSnapshot
 import com.example.androidinfo.data.readers.MemorySnapshot
 import com.example.androidinfo.data.readers.NetworkSnapshot
 import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.IdentifiersSnapshot
 import com.example.androidinfo.data.readers.PermissionsSnapshot
 import com.example.androidinfo.data.readers.PlatformSnapshot
 import com.example.androidinfo.data.readers.PowerSnapshot
@@ -75,6 +76,7 @@ data class StaticReadings(
     val platform: PlatformSnapshot?,
     val satellite: SatelliteSnapshot?,
     val bluetooth: BluetoothSnapshot?,
+    val identifiers: IdentifiersSnapshot?,
     val permissions: PermissionsSnapshot?,
     val errors: Map<String, String>,
 )

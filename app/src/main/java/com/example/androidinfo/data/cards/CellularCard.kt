@@ -100,9 +100,6 @@ object CellularCard {
                     row("Hearing aid compatible") { cellular.hearingAidCompatible?.let(::yesNo) }
                     if (build.apiLevel >= Api.Q) row("Real-time text") { cellular.rttSupported?.let(::yesNo) }
                 },
-                group("Identifiers") {
-                    row("IMEI") { "Not available to apps (Android 10 and later)" }
-                },
             ),
         )
     }

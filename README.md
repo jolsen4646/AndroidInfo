@@ -13,6 +13,7 @@ other card to open it.
 |---|---|
 | Basics | Summary: device, Android version, API level, processor, memory, storage (measured usable space, totalled across all storage devices, with the advertised size noted), display, battery, NFC presence and state, developer options, USB debugging and wireless debugging on or off |
 | Device | Manufacturer, brand, model, board, hardware, SoC, supported ABIs, uptime |
+| Identifiers | Every identifier an app might look for, grouped by scope (whole device, this boot, this app only): device name, serial, IMEI, SIM serial, MAC addresses, SoC serial, storage IDs, boot ID and count, Android ID, Widevine ID. Each shows its value if this device gives it to apps, or since which Android version it has been closed |
 | Operating system | Release, API level, security patch, build details, bootloader, baseband, kernel, runtime |
 | Platform components | Google Play services and WebView versions, SDK extension versions, updatable system (Mainline) modules, system shared libraries |
 | Security | Security patch and its age, screen lock, encryption, verified boot and bootloader state where readable, keystore and StrongBox, Widevine DRM level, developer options, USB debugging, root indicators |
@@ -65,7 +66,7 @@ button and the requests are all derived from it, and a unit test fails if the ma
 | Permission | Rows it unlocks |
 |---|---|
 | Location | Location: position and accuracy; satellites in view and used, per constellation (needs *precise*). Network: Wi-Fi network name and access-point address (needs *precise*) |
-| Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older |
+| Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older. Identifiers: IMEI and SIM serial on Android 9 and older |
 | Nearby devices (Android 12+) | Bluetooth: device name, paired devices |
 
 - If you choose *approximate* location, Position is shown and the rows needing precise location keep
@@ -80,8 +81,11 @@ Granted without asking (install-time permissions): `NFC`, `USE_BIOMETRIC`, `ACCE
 older).
 
 The app itself sends nothing over the network. The **shared report** (JSON) contains whatever the cards
-show: always the device's IP addresses, DNS servers and SIM carrier, and, for permissions you have
-allowed, your position, Wi-Fi network name, phone number and paired device names. Rows still waiting
+show: always the device's IP addresses, DNS servers, SIM carrier and the identifiers this device gives
+to apps (device name, boot ID, Android ID, Widevine ID; on old Android versions also the serial number
+and Wi-Fi MAC address), and, for permissions you have
+allowed, your position, Wi-Fi network name, phone number, paired device names and, on Android 9 and
+older, IMEI and SIM serial. Rows still waiting
 for a permission are listed without a value, marked with the permission they need. Read it before
 passing it on.
 
@@ -115,8 +119,9 @@ guessing:
 - **Verified boot, bootloader lock and SELinux mode** — read from system properties, which many devices
   hide from apps; the rows appear only where they can be read.
 - **Kernel temperature sensors** — `/sys/class/thermal` is blocked on most devices; shown only where readable.
-- **Serial number, IMEI and the device's own MAC addresses** — closed to ordinary apps since Android 10, whatever
-  permission is granted.
+- **Serial number, IMEI, SIM serial and the device's own MAC addresses** — closed to ordinary apps on
+  current Android, whatever permission is granted. The Identifiers card shows each one's value on the
+  old versions that still report it, and otherwise since which version it has been closed.
 
 ## Requirements
 
