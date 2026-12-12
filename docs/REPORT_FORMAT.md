@@ -78,7 +78,7 @@ that accepts text (mail, chat, notes). The text itself is always valid JSON.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string | Stable identifier, unique in the document: `basics`, `device`, `identifiers`, `os`, `location`, `network`, `cellular`, `bluetooth`, … Prefer it to `title` for lookups. |
+| `id` | string | Stable identifier, unique in the document: `basics`, `device`, `os`, `location`, `network`, `cellular`, `bluetooth`, … Prefer it to `title` for lookups. |
 | `title` | string | The heading shown in the app. Some carry a count, e.g. `Sensors (16)`. |
 | `groups` | array | The card's groups, in display order. |
 
@@ -146,12 +146,6 @@ row("network", "Wi-Fi link", "Network name");  // { value: null, needsPermission
 
 ## Privacy
 
-The report contains whatever the cards show. Always: IP addresses, DNS servers, SIM carrier, and the
-identifiers the device gives to apps (the `identifiers` card: device name, boot ID, Android ID,
-Widevine ID; on old Android versions also serial number and Wi-Fi MAC address). Only
+The report contains whatever the cards show. Always: IP addresses, DNS servers, SIM carrier. Only
 after the user has allowed the matching permission: position, Wi-Fi network name and access-point
-address, phone number, paired Bluetooth device names, and on Android 9 and older IMEI and SIM serial.
-Treat a received report accordingly.
-
-Note that `Android ID` and `Widevine device ID` are different in every app, so they identify this
-app's install on the device, not the device itself; do not match them against values from another app.
+address, phone number, paired Bluetooth device names. Treat a received report accordingly.

@@ -115,7 +115,7 @@ class GatedRowsTest {
                 name = if (hasBluetooth) "Pixel 10" else null,
                 pairedDevices = if (hasBluetooth) listOf(PairedDeviceSnapshot("Buds", 3, 0x0400)) else null,
             ),
-            identifiers = identifiers,
+            // IDENTIFIERS-CARD: identifiers = identifiers,
             permissions = PermissionsSnapshot(mapOf(LOCATION to location, PHONE to phone, BLUETOOTH to bluetooth), precise),
             errors = emptyMap(),
         )

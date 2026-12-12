@@ -47,7 +47,7 @@ object Readers {
             platform = log.read("platform") { PlatformReader.read(context) },
             satellite = log.read("satellite") { SatelliteReader.read(context) },
             bluetooth = log.read("bluetooth") { BluetoothReader.read(context) },
-            identifiers = log.read("identifiers") { IdentifierReader.read(context) },
+            // IDENTIFIERS-CARD: identifiers = log.read("identifiers") { IdentifierReader.read(context) },
             permissions = log.read("permissions") { PermissionReader.read(context) },
             errors = log.errors,
         )

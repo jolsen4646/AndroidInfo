@@ -37,7 +37,7 @@ enum class PermissionGroup(
     PHONE(
         key = "phone",
         access = "phone",
-        unlocks = "Phone number, per-SIM details, network type on Android 12 and older, IMEI and SIM serial on Android 9 and older",
+        unlocks = "Phone number, per-SIM details, network type on Android 12 and older",
         permissions = listOf(
             AndroidPermission("android.permission.READ_PHONE_STATE"),
             AndroidPermission("android.permission.READ_PHONE_NUMBERS", minSdk = Api.O),
@@ -65,3 +65,33 @@ enum class InstallPermission(val permission: AndroidPermission, val purpose: Str
     BASIC_PHONE_STATE(AndroidPermission("android.permission.READ_BASIC_PHONE_STATE", minSdk = Api.T), "Network type on Android 13 and later"),
     BLUETOOTH_LEGACY(AndroidPermission("android.permission.BLUETOOTH", maxSdk = Api.R), "Bluetooth name and paired devices up to Android 11"),
 }
+
+/*
+ * IDENTIFIERS-CARD — written and tested, but switched off: nothing in the app reads or shows
+ * these identifiers. Everything that belongs to the feature is listed here so it can be turned
+ * on, or removed, in one pass.
+ *
+ * Code that stays compiled but is never called while the feature is off:
+ *   data/readers/IdentifierReader.kt   reads the identifiers
+ *   data/cards/IdentifiersCard.kt      formats the card
+ *   IdentifiersCardTest                its unit tests (still run)
+ *
+ * Lines commented out, each marked "IDENTIFIERS-CARD:" (search for that text to find them all):
+ *   data/DeviceReadings.kt             the `identifiers` field of StaticReadings, and its import
+ *   data/readers/Readers.kt            the read into that field
+ *   data/cards/Cards.kt                the card itself, placed after Device
+ *   GatedRowsTest (test)               the fixture line that fills the field
+ *
+ * Permissions: the card needs no permission of its own, and adds nothing to the manifest. On
+ * Android 9 and older it uses the PHONE group above for two tap-to-allow rows (IMEI and SIM
+ * serial). When turning the feature on, extend that group's description:
+ *
+ *   PHONE( ...
+ *       unlocks = "Phone number, per-SIM details, network type on Android 12 and older, " +
+ *           "IMEI and SIM serial on Android 9 and older",
+ *
+ * Also when turning it on: remove the "Identifiers" group (the IMEI note) from
+ * data/cards/CellularCard.kt, since this card says the same thing; add the card to the README's
+ * table and privacy section; and add `identifiers` to the card ids and privacy section of
+ * docs/REPORT_FORMAT.md.
+ */
