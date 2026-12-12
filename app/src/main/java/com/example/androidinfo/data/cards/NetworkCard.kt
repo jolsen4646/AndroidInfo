@@ -1,6 +1,7 @@
 package com.example.androidinfo.data.cards
 
 import com.example.androidinfo.data.Api
+import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
@@ -12,7 +13,7 @@ import com.example.androidinfo.data.yesNo
 import java.util.Locale
 
 object NetworkCard {
-    fun section(network: NetworkSnapshot, build: BuildInfo): InfoSection {
+    fun section(network: NetworkSnapshot, gates: Gates, build: BuildInfo): InfoSection {
         val active = network.active
         return InfoSection(
             id = "network",
@@ -43,7 +44,7 @@ object NetworkCard {
                         }
                     }
                 },
-                network.wifi?.let(::wifiGroup),
+                network.wifi?.let { wifiGroup(it, gates) },
                 active?.let { addressGroup(it, build) },
                 network.others.takeIf { it.isNotEmpty() }?.let { others ->
                     group("Other networks") {
@@ -55,14 +56,13 @@ object NetworkCard {
                         }
                     }
                 },
-                group("Not shown") {
-                    row("Wi-Fi name, MAC address") { "Need the location permission" }
-                },
             ),
         )
     }
 
-    private fun wifiGroup(wifi: WifiLinkSnapshot): InfoGroup = group("Wi-Fi link") {
+    private fun wifiGroup(wifi: WifiLinkSnapshot, gates: Gates): InfoGroup = group("Wi-Fi link") {
+        gatedRow("Network name", gates.preciseLocation) { wifi.ssid ?: "Not reported (is Location switched on?)" }
+        gatedRow("Access point address", gates.preciseLocation) { wifi.bssid ?: "Not reported" }
         row("Band") { wifi.frequencyMhz?.let { "${band(it)} ($it MHz)" } }
         wifi.standard?.let { standard -> rowIfPresent("Generation") { generation(standard) } }
         row("Link speed") { wifi.linkSpeedMbps?.let { "$it Mbps" } }

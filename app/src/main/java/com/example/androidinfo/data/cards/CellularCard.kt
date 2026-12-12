@@ -4,11 +4,13 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.telephony.TelephonyManager
 import com.example.androidinfo.data.Api
+import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.CellularSnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
+import com.example.androidinfo.data.readers.SubscriptionSnapshot
 import com.example.androidinfo.data.yesNo
 import java.util.Locale
 
@@ -18,7 +20,7 @@ object CellularCard {
     const val ID = "cellular"
     const val TITLE = "Cellular / SIM"
 
-    fun section(cellular: CellularSnapshot?, features: FeaturesSnapshot?, build: BuildInfo): InfoSection {
+    fun section(cellular: CellularSnapshot?, gates: Gates, features: FeaturesSnapshot?, build: BuildInfo): InfoSection {
         fun has(feature: String) = features?.has(feature)?.let(::yesNo)
         val hasRadio = features?.has(PackageManager.FEATURE_TELEPHONY) == true
         if (cellular == null || (!hasRadio && features != null)) {
@@ -63,11 +65,30 @@ object CellularCard {
                     rowIfPresent("Carrier (by ID)") { cellular.simCarrierIdName?.takeIf { it != cellular.simCarrier } }
                     rowIfPresent("Country") { cellular.simCountry?.uppercase(Locale.US) }
                     rowIfPresent("Operator code") { operatorCode(cellular.simOperatorCode) }
+                    gatedRow("Phone number", gates.phone) { cellular.phoneNumber ?: "Not stored on the SIM" }
+                    val subscriptions = cellular.subscriptions
+                    if (gates.phone.open && !subscriptions.isNullOrEmpty()) {
+                        for (sim in subscriptions) row("SIM ${sim.slot + 1} details") { describe(sim) }
+                    } else {
+                        gatedRow("SIM details", gates.phone) { subscriptions?.let { "No active SIM" } }
+                    }
                 },
                 group("Registered network") {
                     row("Operator") { cellular.networkOperator?.ifBlank { null } ?: "Not registered" }
                     rowIfPresent("Country") { cellular.networkCountry?.uppercase(Locale.US) }
                     rowIfPresent("Operator code") { operatorCode(cellular.networkOperatorCode) }
+                    when {
+                        // From Android 13 the network type needs only an install-time permission.
+                        build.apiLevel >= Api.T -> row("Network type") { networkType(cellular.dataNetworkType) }
+                        build.apiLevel >= Api.N -> gatedRow("Network type", gates.phone) { networkType(cellular.dataNetworkType) }
+                    }
+                    if (build.apiLevel >= Api.P) {
+                        row("Signal strength") {
+                            cellular.signalLevel?.let { level ->
+                                listOfNotNull("$level of 4 bars", cellular.signalDbm?.let { "$it dBm" }).joinToString(" · ")
+                            } ?: "Not reported"
+                        }
+                    }
                     row("Roaming") { cellular.roaming?.let(::yesNo) }
                     if (build.apiLevel >= Api.O) row("Mobile data switched on") { cellular.dataEnabled?.let(::yesNo) }
                 },
@@ -79,8 +100,8 @@ object CellularCard {
                     row("Hearing aid compatible") { cellular.hearingAidCompatible?.let(::yesNo) }
                     if (build.apiLevel >= Api.Q) row("Real-time text") { cellular.rttSupported?.let(::yesNo) }
                 },
-                group("Not shown") {
-                    row("Signal, 4G / 5G type, number, IMEI") { "Need a phone or location permission" }
+                group("Identifiers") {
+                    row("IMEI") { "Not available to apps (Android 10 and later)" }
                 },
             ),
         )
@@ -102,4 +123,24 @@ object CellularCard {
     /** "310260" -> "310-260" (country code, network code). */
     private fun operatorCode(code: String?): String? =
         code?.takeIf { it.length >= 5 && it.all(Char::isDigit) }?.let { "${it.take(3)}-${it.drop(3)}" }
+
+    private fun describe(sim: SubscriptionSnapshot): String = listOfNotNull(
+        sim.carrier?.ifBlank { null } ?: sim.name?.ifBlank { null },
+        sim.embedded?.let { if (it) "eSIM" else "Physical SIM" },
+        sim.country?.ifBlank { null }?.uppercase(Locale.US),
+        sim.number,
+    ).joinToString(" · ").ifEmpty { "Active" }
+
+    /** `TelephonyManager.NETWORK_TYPE_*` values. */
+    private fun networkType(type: Int?): String = when (type) {
+        null -> "Not connected"
+        20 -> "5G (NR)"
+        13, 19 -> "4G (LTE)"
+        3, 8, 9, 10, 15, 17 -> "3G (UMTS / HSPA)"
+        5, 6, 12, 14 -> "3G (EV-DO)"
+        1, 2, 16 -> "2G (GSM / EDGE)"
+        4, 7 -> "2G (CDMA)"
+        18 -> "Wi-Fi calling"
+        else -> "Other (type $type)"
+    }
 }

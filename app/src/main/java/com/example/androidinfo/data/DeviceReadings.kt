@@ -2,6 +2,7 @@ package com.example.androidinfo.data
 
 import com.example.androidinfo.data.readers.AudioSnapshot
 import com.example.androidinfo.data.readers.BatterySnapshot
+import com.example.androidinfo.data.readers.BluetoothSnapshot
 import com.example.androidinfo.data.readers.BiometricSnapshot
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.CameraSnapshot
@@ -16,11 +17,13 @@ import com.example.androidinfo.data.readers.LocationSnapshot
 import com.example.androidinfo.data.readers.MemorySnapshot
 import com.example.androidinfo.data.readers.NetworkSnapshot
 import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.PermissionsSnapshot
 import com.example.androidinfo.data.readers.PlatformSnapshot
 import com.example.androidinfo.data.readers.PowerSnapshot
 import com.example.androidinfo.data.readers.SatelliteSnapshot
 import com.example.androidinfo.data.readers.SecuritySnapshot
 import com.example.androidinfo.data.readers.SensorSnapshot
+import com.example.androidinfo.data.readers.SkySnapshot
 import com.example.androidinfo.data.readers.StorageSnapshot
 import com.example.androidinfo.data.readers.SystemSnapshot
 import com.example.androidinfo.data.readers.WifiSnapshot
@@ -44,6 +47,8 @@ data class LiveReadings(
     val storage: StorageSnapshot?,
     val battery: BatterySnapshot?,
     val power: PowerSnapshot?,
+    /** Satellites and live position; filled only while the Location card is open. */
+    val sky: SkySnapshot?,
     val errors: Map<String, String>,
 )
 
@@ -69,5 +74,7 @@ data class StaticReadings(
     val cellular: CellularSnapshot?,
     val platform: PlatformSnapshot?,
     val satellite: SatelliteSnapshot?,
+    val bluetooth: BluetoothSnapshot?,
+    val permissions: PermissionsSnapshot?,
     val errors: Map<String, String>,
 )

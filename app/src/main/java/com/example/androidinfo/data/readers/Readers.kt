@@ -20,6 +20,7 @@ object Readers {
             storage = log.read("storage") { StorageReader.read(context) },
             battery = log.read("battery") { BatteryReader.read(context) },
             power = log.read("power") { PowerReader.read(context) },
+            sky = log.read("sky") { SatelliteSkyReader.read() },
             errors = log.errors,
         )
     }
@@ -45,6 +46,8 @@ object Readers {
             cellular = log.read("cellular") { CellularReader.read(context) },
             platform = log.read("platform") { PlatformReader.read(context) },
             satellite = log.read("satellite") { SatelliteReader.read(context) },
+            bluetooth = log.read("bluetooth") { BluetoothReader.read(context) },
+            permissions = log.read("permissions") { PermissionReader.read(context) },
             errors = log.errors,
         )
     }

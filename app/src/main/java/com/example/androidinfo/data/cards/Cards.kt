@@ -1,6 +1,7 @@
 package com.example.androidinfo.data.cards
 
 import com.example.androidinfo.data.DeviceReadings
+import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.UNAVAILABLE
 import com.example.androidinfo.data.group
@@ -15,6 +16,7 @@ object Cards {
         val build = r.build
         val live = r.live
         val static = r.static
+        val gates = Gates(static.permissions)
         return listOf(
             safely("basics", "Basics") {
                 BasicsCard.section(
@@ -41,12 +43,19 @@ object Cards {
                 BiometricCard.section(it, static.security, static.features, build)
             },
             card(r, "nfc", "NFC", static.nfc) { NfcCard.section(it, static.features, build) },
-            card(r, "location", "Location", static.location) { LocationCard.section(it, static.features, build) },
-            card(r, "network", "Network", static.network) { NetworkCard.section(it, build) },
+            // No adapter is an answer, not a failure; only a failed read is an error.
+            r.error("bluetooth")?.let { errorSection(BluetoothCard.ID, BluetoothCard.TITLE, it) }
+                ?: safely(BluetoothCard.ID, BluetoothCard.TITLE) {
+                    BluetoothCard.section(static.bluetooth, gates, static.features, build)
+                },
+            card(r, "location", "Location", static.location) {
+                LocationCard.section(it, live.sky, gates, static.features, build, live.wallClockMs)
+            },
+            card(r, "network", "Network", static.network) { NetworkCard.section(it, gates, build) },
             // No telephony service is an answer ("No"), not a failure; only a failed read is an error.
             r.error("cellular")?.let { errorSection(CellularCard.ID, CellularCard.TITLE, it) }
                 ?: safely(CellularCard.ID, CellularCard.TITLE) {
-                    CellularCard.section(static.cellular, static.features, build)
+                    CellularCard.section(static.cellular, gates, static.features, build)
                 },
             card(r, "features", "Connectivity", static.features, id = "connectivity") {
                 ConnectivityCard.section(it, static.wifi, static.satellite, static.network, build)

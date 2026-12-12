@@ -6,7 +6,33 @@ const val NOT_EXPOSED = "Not exposed by Android"
 /** Shown when the API exists but returned nothing (or failed) on this device. */
 const val UNAVAILABLE = "Unavailable"
 
-enum class InfoAction { SHOW_NFC_ANTENNA }
+/** What tapping a row does. [permission] actions ask Android for a permission. */
+enum class InfoAction(val permission: Boolean = false) {
+    SHOW_NFC_ANTENNA,
+    REQUEST_LOCATION(permission = true),
+    REQUEST_PHONE(permission = true),
+    REQUEST_BLUETOOTH(permission = true),
+}
+
+enum class PermissionState {
+    GRANTED,
+    NOT_GRANTED,
+
+    /** Refused with "don't ask again": Android will not show the dialog, only Settings can allow it. */
+    BLOCKED,
+}
+
+/**
+ * What stands between a row and its value: the permission's [state], the [action] that asks
+ * for it, and the [access] it is called in the prompt ("location", "phone").
+ */
+data class Gate(val state: PermissionState?, val action: InfoAction, val access: String) {
+    val open: Boolean get() = state == PermissionState.GRANTED
+
+    /** The text a row shows in place of its value until the permission is granted. */
+    val prompt: String
+        get() = if (state == PermissionState.BLOCKED) "Blocked in Settings — tap to open" else "Tap to allow $access access"
+}
 
 /**
  * One row. [fraction] (0..1) adds a usage bar under the row; [action] makes the row tappable.
@@ -38,6 +64,15 @@ class GroupBuilder {
     fun rowIfPresent(label: String, value: () -> Any?) {
         val text = guarded(value)?.toString()?.trim().orEmpty()
         if (text.isNotEmpty()) items += InfoItem(label, text)
+    }
+
+    /**
+     * A row whose value needs a permission. Granted: an ordinary row with the real value.
+     * Otherwise the same label with a prompt, and tapping it asks for the permission. Every
+     * gated row goes through here, so granting a permission turns all of its rows at once.
+     */
+    fun gatedRow(label: String, gate: Gate, value: () -> Any?) {
+        if (gate.open) row(label, value = value) else items += InfoItem(label, gate.prompt, action = gate.action)
     }
 
     fun item(item: InfoItem) {

@@ -1,5 +1,12 @@
 package com.example.androidinfo.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +30,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,10 +49,24 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidinfo.R
 import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.readers.PermissionReader
 import com.example.androidinfo.nfc.NfcAntennaData
 
 /** Only the summary card starts open; every detail card opens on tap. */
 private val EXPANDED_BY_DEFAULT = listOf("basics")
+
+/** A permission dialog cannot be answered this fast, so a quicker refusal means none was shown. */
+private const val NO_DIALOG_MS = 400L
+
+private fun openAppSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        // No settings screen on this device; the row keeps saying it is blocked.
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +75,30 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
     var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
+
+    // A permission is only ever asked for here, in answer to a tap on a row that needs it.
+    var pendingGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var requestedAt by rememberSaveable { mutableLongStateOf(0L) }
+    val permissionLauncher = rememberLauncherForActivityResult(RequestMultiplePermissions()) { result ->
+        val group = pendingGroup ?: return@rememberLauncherForActivityResult
+        pendingGroup = null
+        // A refusal that comes back at once means Android showed no dialog: the user chose
+        // "don't ask again" earlier, and only Settings can change it now.
+        val blocked = result.values.none { it } && SystemClock.elapsedRealtime() - requestedAt < NO_DIALOG_MS
+        viewModel.onPermissionResult(group, blocked)
+        if (blocked) openAppSettings(context)
+    }
+    fun request(group: String) {
+        val permissions = viewModel.permissionsFor(group)
+        if (permissions.isEmpty()) return viewModel.refresh()
+        pendingGroup = group
+        requestedAt = SystemClock.elapsedRealtime()
+        permissionLauncher.launch(permissions)
+    }
+
+    LaunchedEffect("location" in expanded) {
+        viewModel.setLocationCardOpen("location" in expanded)
+    }
 
     // NFC, biometric enrolment and similar can change while the app is in the background.
     LifecycleResumeEffect(viewModel) {
@@ -95,6 +142,9 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                             onAction = { action ->
                                 when (action) {
                                     InfoAction.SHOW_NFC_ANTENNA -> antennaOverlay = viewModel.antennaData()
+                                    InfoAction.REQUEST_LOCATION -> request(PermissionReader.LOCATION)
+                                    InfoAction.REQUEST_PHONE -> request(PermissionReader.PHONE)
+                                    InfoAction.REQUEST_BLUETOOTH -> request(PermissionReader.BLUETOOTH)
                                 }
                             },
                         )

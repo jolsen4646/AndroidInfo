@@ -1,7 +1,8 @@
 # AndroidInfo
 
 An Android app that lists everything it can learn about the device it is running on: hardware,
-software, and live system state. It never asks for a permission and makes no network requests.
+software, and live system state. It asks for a permission only when you tap a row that needs one, and
+makes no network requests.
 
 ## What it shows
 
@@ -26,9 +27,10 @@ other card to open it.
 | Input and haptics | Touchscreen and multi-touch level, every input device (touchscreen, stylus, keyboard, mouse, gamepad), vibrator capabilities |
 | Biometrics | Fingerprint, face and iris hardware, enrolment status, strength class |
 | NFC | Presence, state, card-emulation support, antenna positions and an on-screen antenna locator |
-| Location | Location switch, GNSS chip model and year, frequency bands and dual-frequency support, GNSS capabilities, location providers |
-| Network | Active connection type, internet access, metered state, data saver, IP addresses, gateway, DNS, private DNS, MTU, Wi-Fi band, generation, link speed and signal |
-| Cellular / SIM | Phone type, voice/SMS/data capability, SIM slots and state, SIM carrier and country, network operator, roaming, eSIM |
+| Location | Location switch, GNSS chip model and year, frequency bands and dual-frequency support, GNSS capabilities, location providers; with permission: position and satellites |
+| Network | Active connection type, internet access, metered state, data saver, IP addresses, gateway, DNS, private DNS, MTU, Wi-Fi band, generation, link speed and signal; with permission: Wi-Fi name and access point |
+| Cellular / SIM | Phone type, voice/SMS/data capability, SIM slots and state, SIM carrier and country, network operator, network type, signal strength, roaming, eSIM; with permission: phone number and per-SIM details |
+| Bluetooth | Presence, on/off, Low Energy features; with permission: device name and paired devices |
 | Connectivity | Wi-Fi, Bluetooth, telephony, UWB, USB and infrared support; what little Android reveals about satellite messaging |
 | Battery | Level, status, health, temperature, voltage, technology, capacity, cycle count; thermal status and headroom; battery saver and doze state |
 | Sensors | Every sensor with vendor, range, resolution and power draw |
@@ -44,19 +46,34 @@ Other behaviour:
 - **Copy**: long-press any row to copy its value.
 - **Share**: the top-bar share button exports the whole report as plain text.
 
-## No permission prompts
+## Permissions: only when you tap
 
-The app never asks for a permission. It declares four *normal* permissions, which Android grants at
-install without asking: `NFC`, `USE_BIOMETRIC`, `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE`.
-Anything that would need a prompt is left out, and the card says so:
+The app never asks for a permission on its own, at install or at launch. Information that needs one
+has its own row, in its normal place, reading **Tap to allow … access**. Android's dialog appears only
+when you tap such a row. Once you allow it, every row that needed that permission, in every card,
+shows the real value and no longer mentions the permission.
 
-- **Location** — no position, and no satellites in view. Only the hardware's capabilities are shown.
-- **Network** — no Wi-Fi network name and no MAC address.
-- **Cellular** — no signal strength, no 4G/5G network type, no phone number, no IMEI.
+| Permission | Rows it unlocks |
+|---|---|
+| Location | Location: position and accuracy; satellites in view and used, per constellation (needs *precise*). Network: Wi-Fi network name and access-point address (needs *precise*) |
+| Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older |
+| Nearby devices (Android 12+) | Bluetooth: device name, paired devices |
 
-The app itself sends nothing over the network. Note that the **shared text report** contains whatever
-the cards show, which now includes the device's IP addresses, DNS servers and SIM carrier name.
-Read it before passing it on.
+- If you choose *approximate* location, Position is shown and the rows needing precise location keep
+  their prompt; tapping one offers the upgrade.
+- If you refuse twice, Android stops showing the dialog. The rows then read **Blocked in Settings — tap
+  to open**, and a tap opens this app's page in Settings.
+- If you later revoke a permission in Settings, its rows go back to the prompt.
+- The GPS receiver is switched on only while the Location card is open and the app is in front.
+
+Granted without asking (install-time permissions): `NFC`, `USE_BIOMETRIC`, `ACCESS_NETWORK_STATE`,
+`ACCESS_WIFI_STATE`, `READ_BASIC_PHONE_STATE` (Android 13+: network type), `BLUETOOTH` (Android 11 and
+older).
+
+The app itself sends nothing over the network. The **shared text report** contains whatever the cards
+show: always the device's IP addresses, DNS servers and SIM carrier, and, for permissions you have
+allowed, your position, Wi-Fi network name, phone number and paired device names. Rows still waiting
+for a permission are left out of it. Read it before passing it on.
 
 ## NFC antenna locator
 
@@ -88,7 +105,8 @@ guessing:
 - **Verified boot, bootloader lock and SELinux mode** — read from system properties, which many devices
   hide from apps; the rows appear only where they can be read.
 - **Kernel temperature sensors** — `/sys/class/thermal` is blocked on most devices; shown only where readable.
-- **Serial number, IMEI and MAC addresses** — need privileged access, and are deliberately out of scope.
+- **Serial number, IMEI and the device's own MAC addresses** — closed to ordinary apps since Android 10, whatever
+  permission is granted.
 
 ## Requirements
 
@@ -119,7 +137,7 @@ app/src/main/java/com/example/androidinfo/
   nfc/                   antenna position to screen coordinate mapping
   ui/                    screen, rows, antenna overlay, view model, report export, theme
 app/src/test/            unit tests for the antenna mapping, /proc/cpuinfo parsing, formatters,
-                         the storage total, the Basics card, the naming helpers (GNSS bands, codecs,
+                         the storage total, the Basics card, the permission-row rule, the naming helpers (GNSS bands, codecs,
                          input kinds, patch age), and the rule that cards stay pure
 ```
 
@@ -153,6 +171,6 @@ Raising `minSdk` to 24 would allow both to be updated.
 
 ## Tested on
 
-Emulators running API 23, 29, 35 and 37, and a Pixel 10 on API 37. The Location, Network, Cellular,
+Emulators running API 23, 29, 35 and 37, and a Pixel 10 on API 37. The Location, Network, Cellular, Bluetooth,
 Security, Platform components, Audio, Media codecs and Input cards have so far been run on the
-emulators only.
+emulators only, as have the permission rows.

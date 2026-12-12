@@ -3,13 +3,25 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        All four are normal permissions: granted at install, no runtime prompt. The app requests
-        nothing that prompts, and shows only what can be read without one.
+        Install-time ("normal") permissions: Android grants these without asking.
+        READ_BASIC_PHONE_STATE is install-time from Android 13; BLUETOOTH is only used up to Android 11.
     -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.READ_BASIC_PHONE_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+
+    <!--
+        Runtime permissions. The app never asks for these on its own: a row that needs one says
+        "Tap to allow", and Android's dialog appears only when the user taps that row.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!-- The app only reports on this hardware, so none of it is required. -->
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
@@ -18,6 +30,7 @@
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <!-- Lets the app see whether these two packages are installed, and their versions. Not a permission. -->
     <queries>

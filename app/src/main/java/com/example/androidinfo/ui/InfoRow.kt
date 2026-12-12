@@ -30,6 +30,9 @@ import com.example.androidinfo.data.InfoItem
 fun InfoRow(item: InfoItem, onAction: (InfoAction) -> Unit) {
     val context = LocalContext.current
     val action = item.action
+    // A permission prompt sits where the value will be, under the row's ordinary label; other actions are buttons.
+    val prompt = action?.permission == true
+    val button = action != null && !prompt
     val interaction = if (action != null) {
         Modifier.clickable { onAction(action) }
     } else {
@@ -49,8 +52,8 @@ fun InfoRow(item: InfoItem, onAction: (InfoAction) -> Unit) {
                 text = item.label,
                 modifier = Modifier.weight(if (item.value.isEmpty()) 1f else 0.42f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (action != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (action != null) FontWeight.SemiBold else null,
+                color = if (button) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (button) FontWeight.SemiBold else null,
             )
             if (item.value.isNotEmpty()) {
                 Spacer(Modifier.width(12.dp))
@@ -58,7 +61,8 @@ fun InfoRow(item: InfoItem, onAction: (InfoAction) -> Unit) {
                     text = item.value,
                     modifier = Modifier.weight(0.58f),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (prompt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = if (prompt) FontWeight.SemiBold else null,
                 )
             }
         }

@@ -23,7 +23,9 @@ import com.example.androidinfo.data.StaticReadings
 import com.example.androidinfo.data.cards.Cards
 import com.example.androidinfo.data.guarded
 import com.example.androidinfo.data.readers.BuildInfo
+import com.example.androidinfo.data.readers.PermissionReader
 import com.example.androidinfo.data.readers.Readers
+import com.example.androidinfo.data.readers.SatelliteSkyReader
 import com.example.androidinfo.nfc.NfcAntennaData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -49,10 +51,20 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     private val reloadRequests = Channel<Unit>(Channel.CONFLATED)
 
     /** Readings with moving values, taken every second while the UI is collecting. */
+    /** Set by the screen; the GPS receiver runs only while this is true and the app is in front. */
+    @Volatile private var locationCardOpen = false
+
     private val liveReadings: Flow<LiveReadings> = flow {
-        while (true) {
-            emit(Readers.live(context, build))
-            delay(LIVE_INTERVAL_MS)
+        try {
+            while (true) {
+                // Satellites are only reported while the receiver is on, so it follows the Location card.
+                SatelliteSkyReader.setActive(context, locationCardOpen)
+                emit(Readers.live(context, build))
+                delay(LIVE_INTERVAL_MS)
+            }
+        } finally {
+            // The screen stopped collecting (app in the background): never leave the receiver on.
+            SatelliteSkyReader.setActive(context, false)
         }
     }.flowOn(Dispatchers.IO)
 
@@ -133,6 +145,19 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     /** Retakes the static readings. Called on resume, since settings may have changed. */
     fun refresh() {
         reloadRequests.trySend(Unit)
+    }
+
+    fun setLocationCardOpen(open: Boolean) {
+        locationCardOpen = open
+    }
+
+    /** The permission groups to ask Android for when a gated row is tapped. */
+    fun permissionsFor(group: String): Array<String> = PermissionReader.permissionsFor(group)
+
+    /** Records whether Android refused to show the dialog for [group], then re-reads everything. */
+    fun onPermissionResult(group: String, blocked: Boolean) {
+        PermissionReader.setBlocked(context, group, blocked)
+        refresh()
     }
 
     /** Antenna positions from the same reading the NFC card was built from. */

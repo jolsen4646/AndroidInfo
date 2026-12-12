@@ -1,5 +1,7 @@
 package com.example.androidinfo.data.readers
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.location.LocationManager
 import android.os.Build
@@ -35,6 +37,8 @@ data class LocationSnapshot(
     val antennaFrequenciesMhz: List<Double>?,
     /** Null before API 34, or when the chip does not list them. */
     val signals: List<GnssSignalSnapshot>?,
+    /** The most recent fix any provider holds; null without a location permission, or if there is none. */
+    val lastPosition: PositionSnapshot?,
 )
 
 object LocationReader {
@@ -83,7 +87,19 @@ object LocationReader {
             } else {
                 null
             },
+            lastPosition = lastPosition(context, manager),
         )
+    }
+
+    @SuppressLint("MissingPermission") // Checked on the first line.
+    private fun lastPosition(context: Context, manager: LocationManager): PositionSnapshot? {
+        val allowed = PermissionReader.granted(context, Manifest.permission.ACCESS_FINE_LOCATION) ||
+            PermissionReader.granted(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (!allowed) return null
+        return guarded { manager.allProviders }.orEmpty()
+            .mapNotNull { guarded { manager.getLastKnownLocation(it) } }
+            .maxByOrNull { it.time }
+            ?.let(SatelliteSkyReader::position)
     }
 
     private fun provider(manager: LocationManager, name: String): LocationProviderSnapshot {

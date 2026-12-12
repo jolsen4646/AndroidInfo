@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import com.example.androidinfo.data.Api
 import com.example.androidinfo.data.Formatters
+import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.Names
 import com.example.androidinfo.data.group
@@ -11,12 +12,24 @@ import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.LocationProviderSnapshot
 import com.example.androidinfo.data.readers.LocationSnapshot
+import com.example.androidinfo.data.readers.PositionSnapshot
+import com.example.androidinfo.data.readers.GnssSatelliteSnapshot
+import com.example.androidinfo.data.readers.SkySnapshot
 import com.example.androidinfo.data.yesNo
+import java.util.Locale
 
 /** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
 @SuppressLint("InlinedApi")
 object LocationCard {
-    fun section(location: LocationSnapshot, features: FeaturesSnapshot?, build: BuildInfo): InfoSection {
+    /** [nowMs] is the wall-clock time of the reading, used only for the age of the last fix. */
+    fun section(
+        location: LocationSnapshot,
+        sky: SkySnapshot?,
+        gates: Gates,
+        features: FeaturesSnapshot?,
+        build: BuildInfo,
+        nowMs: Long?,
+    ): InfoSection {
         val bands = bands(location)
         return InfoSection(
             id = "location",
@@ -28,7 +41,28 @@ object LocationCard {
                     if (build.apiLevel >= Api.P) {
                         row("Location switched on") { location.locationEnabled?.let(::yesNo) }
                     }
-                    row("Live position and satellites") { "Not shown: needs the location permission" }
+                    gatedRow("Position", gates.location) {
+                        (sky?.position ?: location.lastPosition)?.let { describe(it, nowMs) } ?: "No fix yet"
+                    }
+                },
+                group("Satellites") {
+                    val satellites = sky?.satellites
+                    when {
+                        build.apiLevel < Api.N -> row("Satellites in view") { "Reported from Android 7 only" }
+                        !gates.preciseLocation.open || satellites == null -> gatedRow("Satellites in view", gates.preciseLocation) {
+                            when {
+                                location.locationEnabled == false -> "Location is switched off"
+                                else -> "Searching…"
+                            }
+                        }
+                        else -> {
+                            row("In view") { satellites.size }
+                            row("Used in fix") { satellites.count { it.usedInFix } }
+                            for ((constellation, group) in satellites.groupBy { Names.gnssConstellation(it.constellation) }.toSortedMap()) {
+                                row(constellation) { describe(group) }
+                            }
+                        }
+                    }
                 },
                 group("GNSS hardware") {
                     if (build.apiLevel >= Api.P) {
@@ -97,5 +131,23 @@ object LocationCard {
             },
             needs.takeIf { it.isNotEmpty() }?.let { "needs ${it.joinToString(" + ")}" },
         ).joinToString(" · ")
+    }
+
+    private fun describe(position: PositionSnapshot, nowMs: Long?): String = listOfNotNull(
+        String.format(Locale.US, "%.5f, %.5f", position.latitude, position.longitude),
+        listOfNotNull(
+            position.accuracyMetres?.let { "± ${it.toInt()} m" },
+            position.altitudeMetres?.let { "altitude ${it.toInt()} m" },
+        ).joinToString(" · ").ifEmpty { null },
+        listOfNotNull(
+            position.provider,
+            nowMs?.let { now -> (now - position.timeMs).takeIf { it >= 0 }?.let { "${Formatters.duration(it)} ago" } },
+        ).joinToString(" · ").ifEmpty { null },
+    ).joinToString("\n")
+
+    private fun describe(satellites: List<GnssSatelliteSnapshot>): String {
+        val heard = satellites.filter { it.signalDbHz > 0f }
+        val strength = if (heard.isEmpty()) "" else " · avg ${heard.map { it.signalDbHz }.average().toInt()} dB-Hz"
+        return "${satellites.size} in view, ${satellites.count { it.usedInFix }} used$strength"
     }
 }

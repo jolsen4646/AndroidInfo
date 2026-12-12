@@ -1,5 +1,6 @@
 package com.example.androidinfo.data.readers
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
@@ -30,7 +31,7 @@ data class NetworkLinkSnapshot(
     val proxy: String?,
 )
 
-/** The current Wi-Fi link. The network name and MAC address need a location prompt, so they are not read. */
+/** The current Wi-Fi link. */
 data class WifiLinkSnapshot(
     val linkSpeedMbps: Int?,
     val frequencyMhz: Int?,
@@ -40,6 +41,9 @@ data class WifiLinkSnapshot(
     /** Null before API 30. */
     val maxTxMbps: Int?,
     val maxRxMbps: Int?,
+    /** Network name and access-point address; null without precise location, or when Android withholds them. */
+    val ssid: String?,
+    val bssid: String?,
 )
 
 data class NetworkSnapshot(
@@ -58,6 +62,10 @@ data class NetworkSnapshot(
 object NetworkReader {
     /** TRANSPORT_CELLULAR (0) to TRANSPORT_SATELLITE (10). */
     private val knownTransports = 0..10
+
+    /** What Android reports in place of the real values when it withholds them. */
+    private const val UNKNOWN_SSID = "<unknown ssid>"
+    private const val PLACEHOLDER_ADDRESS = "02:00:00:00:00:00"
 
     fun read(context: Context): NetworkSnapshot {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -111,6 +119,7 @@ object NetworkReader {
         @Suppress("DEPRECATION") // Still the only one-shot way to read link speed and frequency.
         val info = guarded { manager.connectionInfo } ?: return null
         val atLeastR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        val precise = PermissionReader.granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
         return WifiLinkSnapshot(
             linkSpeedMbps = guarded { info.linkSpeed }?.takeIf { it > 0 },
             frequencyMhz = guarded { info.frequency }?.takeIf { it > 0 },
@@ -118,6 +127,8 @@ object NetworkReader {
             standard = if (atLeastR) guarded { info.wifiStandard } else null,
             maxTxMbps = if (atLeastR) guarded { info.maxSupportedTxLinkSpeedMbps }?.takeIf { it > 0 } else null,
             maxRxMbps = if (atLeastR) guarded { info.maxSupportedRxLinkSpeedMbps }?.takeIf { it > 0 } else null,
+            ssid = if (precise) guarded { info.ssid }?.removeSurrounding("\"")?.takeUnless { it.isBlank() || it == UNKNOWN_SSID } else null,
+            bssid = if (precise) guarded { info.bssid }?.takeUnless { it == PLACEHOLDER_ADDRESS } else null,
         )
     }
 }

@@ -3,13 +3,14 @@ package com.example.androidinfo.data.readers
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.telephony.euicc.EuiccManager
 import com.example.androidinfo.data.guarded
 
 /**
- * What the telephony service tells an app that holds no phone permission. Signal strength,
- * network type (4G/5G), phone number and IMEI all need a prompt, so they are not read.
+ * What the telephony service tells an app. Most needs no permission; the last fields need
+ * phone access, which the user grants by tapping a row. IMEI is closed to all ordinary apps.
  */
 data class CellularSnapshot(
     /** A `TelephonyManager.PHONE_TYPE_*` value. */
@@ -41,14 +42,39 @@ data class CellularSnapshot(
     val rttSupported: Boolean?,
     /** Null before API 28, or without an eSIM service. */
     val esimEnabled: Boolean?,
+    /** Bars, 0 to 4; null before API 28 or when not reported. */
+    val signalLevel: Int?,
+    /** dBm of the serving cell, where reported. */
+    val signalDbm: Int?,
+    /**
+     * A `TelephonyManager.NETWORK_TYPE_*` value. Needs phone access before Android 13; from
+     * then it needs only an install-time permission. Null when not readable.
+     */
+    val dataNetworkType: Int?,
+    /** The rest need phone access; null without it. */
+    val phoneNumber: String?,
+    val subscriptions: List<SubscriptionSnapshot>?,
 )
 
-/** isDataEnabled accepts ACCESS_NETWORK_STATE, which the app holds; lint only knows the phone permissions. */
+/** One active SIM, physical or eSIM. */
+data class SubscriptionSnapshot(
+    val slot: Int,
+    val name: String?,
+    val carrier: String?,
+    val country: String?,
+    /** Null before API 28. */
+    val embedded: Boolean?,
+    val number: String?,
+)
+
+/** Every gated call is made only after its permission is checked; lint cannot follow that through `phone`. */
 @SuppressLint("MissingPermission")
 object CellularReader {
     /** Null when the device has no telephony service at all. */
     fun read(context: Context): CellularSnapshot? {
         val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return null
+        val phone = PermissionReader.permissionsFor(PermissionReader.PHONE).all { PermissionReader.granted(context, it) }
+        val subscriptions = if (phone) subscriptions(context) else null
         @Suppress("DEPRECATION") // phoneCount is the only count before API 30.
         val modems = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) guarded { telephony.activeModemCount } else guarded { telephony.phoneCount }
         return CellularSnapshot(
@@ -80,6 +106,44 @@ object CellularReader {
             } else {
                 null
             },
+            signalLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) guarded { telephony.signalStrength?.level } else null,
+            signalDbm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                guarded { telephony.signalStrength?.cellSignalStrengths?.firstOrNull()?.dbm }?.takeIf { it in -160..-1 }
+            } else {
+                null
+            },
+            dataNetworkType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && (phone || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)) {
+                guarded { telephony.dataNetworkType }?.takeIf { it != TelephonyManager.NETWORK_TYPE_UNKNOWN }
+            } else {
+                null
+            },
+            phoneNumber = if (phone) subscriptions?.firstNotNullOfOrNull { it.number } ?: guarded { lineNumber(telephony) } else null,
+            subscriptions = subscriptions,
         )
+    }
+
+    // HardwareIds: the number is shown only after the user taps the row and allows phone access.
+    @SuppressLint("HardwareIds")
+    @Suppress("DEPRECATION") // The per-subscription call that replaces it is used first, above.
+    private fun lineNumber(telephony: TelephonyManager): String? = telephony.line1Number?.takeIf { it.isNotBlank() }
+
+    private fun subscriptions(context: Context): List<SubscriptionSnapshot>? {
+        val manager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager ?: return null
+        return guarded { manager.activeSubscriptionInfoList }?.map { info ->
+            @Suppress("DEPRECATION") // info.number is the only source before API 33.
+            val number = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                guarded { manager.getPhoneNumber(info.subscriptionId) }
+            } else {
+                guarded { info.number }
+            }
+            SubscriptionSnapshot(
+                slot = info.simSlotIndex,
+                name = info.displayName?.toString(),
+                carrier = info.carrierName?.toString(),
+                country = info.countryIso,
+                embedded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.isEmbedded else null,
+                number = number?.takeIf { it.isNotBlank() },
+            )
+        }?.sortedBy { it.slot }
     }
 }
