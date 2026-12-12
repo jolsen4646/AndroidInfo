@@ -109,6 +109,15 @@ class BasicsInfoProviderTest {
     }
 
     @Test
+    fun placeholderManufacturerIsLeftOut() {
+        val section = BasicsInfoProvider.section(
+            build("unknown", "Android SDK built for x86"), null, null, null, null, null, null,
+        )
+        val rows = section.groups.single().items.associateBy { it.label }
+        assertEquals("Android SDK built for x86", rows.getValue("Device").value)
+    }
+
+    @Test
     fun missingReadings_showAsUnavailable() {
         val rows = BasicsInfoProvider.section(build(), null, null, null, null, null, null)
             .groups.single().items.associateBy { it.label }

@@ -39,7 +39,8 @@ data class BuildInfo(
     /** Manufacturer and model as one name, without repeating the manufacturer. */
     val deviceName: String?
         get() {
-            val maker = manufacturer?.trim().orEmpty()
+            // Some builds (emulators, custom ROMs) leave the manufacturer as the placeholder "unknown".
+            val maker = manufacturer?.trim().orEmpty().takeUnless { it.equals(UNKNOWN, ignoreCase = true) }.orEmpty()
             val name = model?.trim().orEmpty()
             return when {
                 name.isEmpty() -> maker.ifEmpty { null }
@@ -49,6 +50,8 @@ data class BuildInfo(
         }
 
     companion object {
+        private const val UNKNOWN = "unknown" // Same value as android.os.Build.UNKNOWN.
+
         fun read(): BuildInfo {
             val atLeastS = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             return BuildInfo(
