@@ -10,7 +10,7 @@ other card to open it.
 
 | Section | Contents |
 |---|---|
-| Basics | Summary: device, Android version, API level, processor, memory, storage (totalled across all storage devices), display, battery, NFC presence and state |
+| Basics | Summary: device, Android version, API level, processor, memory, storage (measured usable space, totalled across all storage devices, with the advertised size noted), display, battery, NFC presence and state |
 | Device | Manufacturer, brand, model, board, hardware, SoC, supported ABIs, uptime |
 | Operating system | Release, API level, security patch, build details, bootloader, baseband, kernel, runtime |
 | CPU | SoC make and model, cores and clusters, core types, features, per-core live frequency, overall load |

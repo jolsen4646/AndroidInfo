@@ -49,7 +49,7 @@ object BasicsInfoProvider {
                         InfoItem(
                             "Storage",
                             "${Formatters.storageBytes(totals.usedBytes)} used of ${Formatters.storageBytes(totals.totalBytes)}\n" +
-                                "${Formatters.storageBytes(totals.freeBytes)} free",
+                                "${Formatters.storageBytes(totals.freeBytes)} free" + advertisedNote(totals),
                             totals.usedFraction,
                         ),
                     )
@@ -82,6 +82,12 @@ object BasicsInfoProvider {
             },
         ),
     )
+
+    /** Mentions the sold-as size when it differs from what was measured. */
+    private fun advertisedNote(totals: StorageTotals): String {
+        val advertised = totals.advertisedBytes ?: return ""
+        return if (advertised == totals.totalBytes) "" else "\n${Formatters.storageBytes(advertised)} advertised"
+    }
 
     private fun nfcState(nfc: NfcSnapshot): String = when {
         !nfc.adapterPresent && nfc.featureDeclared -> nfc.presence

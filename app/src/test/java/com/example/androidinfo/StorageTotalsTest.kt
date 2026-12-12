@@ -40,27 +40,35 @@ class StorageTotalsTest {
     )
 
     @Test
-    fun internalOnly_usesDeviceCapacityAndDataFreeSpace() {
+    fun internalOnly_usesMeasuredDataPartition_andKeepsAdvertisedApart() {
         val totals = snapshot().totals()!!
-        assertEquals(128 * gb, totals.totalBytes)
+        assertEquals(110 * gb, totals.totalBytes)
         assertEquals(40 * gb, totals.freeBytes)
-        assertEquals(88 * gb, totals.usedBytes)
+        assertEquals(70 * gb, totals.usedBytes)
+        assertEquals(128 * gb, totals.advertisedBytes)
         assertEquals(1, totals.deviceCount)
         assertEquals(0, totals.removableCount)
     }
 
     @Test
-    fun withoutDeviceCapacity_fallsBackToDataPartition() {
+    fun withoutDeviceCapacity_thereIsNoAdvertisedFigure() {
         val totals = snapshot(deviceCapacity = null).totals()!!
         assertEquals(110 * gb, totals.totalBytes)
-        assertEquals(40 * gb, totals.freeBytes)
+        assertNull(totals.advertisedBytes)
+    }
+
+    @Test
+    fun unreadableDataPartition_fallsBackToDeviceCapacity() {
+        val totals = snapshot(data = null).totals()!!
+        assertEquals(128 * gb, totals.totalBytes)
+        assertEquals(0L, totals.freeBytes)
     }
 
     @Test
     fun emulatedSharedStorage_isNotCountedTwice() {
         val shared = volume(SpaceUsage(110 * gb, 40 * gb), emulated = true)
         val totals = snapshot(volumes = listOf(shared)).totals()!!
-        assertEquals(128 * gb, totals.totalBytes)
+        assertEquals(110 * gb, totals.totalBytes)
         assertEquals(40 * gb, totals.freeBytes)
         assertEquals(1, totals.deviceCount)
     }
@@ -74,8 +82,9 @@ class StorageTotalsTest {
                 volume(SpaceUsage(32 * gb, 32 * gb), emulated = false),
             ),
         ).totals()!!
-        assertEquals((128 + 64 + 32) * gb, totals.totalBytes)
+        assertEquals((110 + 64 + 32) * gb, totals.totalBytes)
         assertEquals((40 + 10 + 32) * gb, totals.freeBytes)
+        assertEquals((128 + 64 + 32) * gb, totals.advertisedBytes)
         assertEquals(3, totals.deviceCount)
         assertEquals(2, totals.removableCount)
     }
@@ -85,7 +94,7 @@ class StorageTotalsTest {
         val totals = snapshot(
             volumes = listOf(volume(null, emulated = false), volume(SpaceUsage(0, 0), emulated = false)),
         ).totals()!!
-        assertEquals(128 * gb, totals.totalBytes)
+        assertEquals(110 * gb, totals.totalBytes)
         assertEquals(1, totals.deviceCount)
     }
 

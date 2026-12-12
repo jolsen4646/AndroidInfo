@@ -65,7 +65,7 @@ class BasicsInfoProviderTest {
         assertEquals("Google Tensor G5 · 8 cores", rows.getValue("Processor").value)
         assertEquals("9.00 GB used of 12.00 GB\n3.00 GB available", rows.getValue("Memory").value)
         assertEquals(0.75f, rows.getValue("Memory").fraction!!, 0.001f)
-        assertEquals("100.00 GB used of 128.00 GB\n28.00 GB free", rows.getValue("Storage").value)
+        assertEquals("82.00 GB used of 110.00 GB\n28.00 GB free\n128.00 GB advertised", rows.getValue("Storage").value)
         assertEquals("82% · Charging", rows.getValue("Battery").value)
         assertEquals("1080 × 2400 px\n68.6 × 152.4 mm (6.58\" diagonal)", rows.getValue("Display").value)
     }
@@ -89,7 +89,7 @@ class BasicsInfoProviderTest {
     @Test
     fun severalStorageDevices_areAggregatedAndCounted() {
         val rows = rows(storage = storage(listOf(sdCard)))
-        assertEquals("150.00 GB used of 192.00 GB\n42.00 GB free", rows.getValue("Storage").value)
+        assertEquals("132.00 GB used of 174.00 GB\n42.00 GB free\n192.00 GB advertised", rows.getValue("Storage").value)
         assertEquals("2 (internal + 1 removable)", rows.getValue("Storage devices").value)
     }
 

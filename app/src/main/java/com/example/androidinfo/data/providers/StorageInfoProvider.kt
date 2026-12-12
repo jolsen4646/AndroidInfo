@@ -40,8 +40,17 @@ data class VolumeSnapshot(
     val uuid: String?,
 )
 
-/** Capacity summed over every physical storage device. */
-data class StorageTotals(val totalBytes: Long, val freeBytes: Long, val deviceCount: Int, val removableCount: Int) {
+/**
+ * Capacity summed over every physical storage device. [totalBytes] is measured, usable space;
+ * [advertisedBytes] is the size the device is sold as, when Android reports one.
+ */
+data class StorageTotals(
+    val totalBytes: Long,
+    val freeBytes: Long,
+    val advertisedBytes: Long?,
+    val deviceCount: Int,
+    val removableCount: Int,
+) {
     val usedBytes: Long get() = totalBytes - freeBytes
     val usedFraction: Float get() = (usedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
 }
@@ -66,13 +75,17 @@ data class StorageSnapshot(
      * would be counted twice. Null when not even the internal size is known.
      */
     fun totals(): StorageTotals? {
-        val internalTotal = deviceCapacityBytes?.takeIf { it > 0 } ?: data?.totalBytes
+        // Measured size of the user-data partition. The capacity Android reports for the whole
+        // device is rounded up to a standard size, so it is kept apart as the advertised figure.
+        val advertised = deviceCapacityBytes?.takeIf { it > 0 }
+        val internalTotal = data?.totalBytes ?: advertised
         val separate = volumes.filter { !it.emulated }.mapNotNull { it.space }.filter { it.totalBytes > 0 }
         val internalCount = if (internalTotal != null) 1 else 0
         if (internalCount + separate.size == 0) return null
         return StorageTotals(
             totalBytes = (internalTotal ?: 0L) + separate.sumOf { it.totalBytes },
             freeBytes = (data?.availableBytes ?: 0L) + separate.sumOf { it.availableBytes },
+            advertisedBytes = advertised?.let { it + separate.sumOf { volume -> volume.totalBytes } },
             deviceCount = internalCount + separate.size,
             removableCount = separate.size,
         )
