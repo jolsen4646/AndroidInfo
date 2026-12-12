@@ -17,10 +17,10 @@ object Names {
         2492.028 to "S",
     )
 
-    /** The GNSS band a carrier frequency falls in, e.g. 1176.45 -> "L5"; null if unrecognised. */
-    fun gnssBand(mhz: Double): String? = when {
-        mhz in 1598.0..1606.0 -> "G1" // GLONASS uses a different frequency per satellite.
-        mhz in 1242.0..1249.5 -> "G2"
+    /** The GNSS band a carrier frequency falls in, e.g. 1176.45 -> "L5"; null if unrecognized. */
+    fun gnssBand(mhz: Double): String? = when (mhz) {
+        in 1598.0..1606.0 -> "G1" // GLONASS uses a different frequency per satellite.
+        in 1242.0..1249.5 -> "G2"
         else -> gnssBands.firstOrNull { (centre, _) -> kotlin.math.abs(centre - mhz) < 0.6 }?.second
     }
 

@@ -84,7 +84,7 @@ object NetworkCard {
             row("Private DNS") {
                 when {
                     link.privateDnsActive == null -> null
-                    link.privateDnsActive == false -> "Off"
+                    !link.privateDnsActive -> "Off"
                     link.privateDnsServer != null -> "On (${link.privateDnsServer})"
                     else -> "On (automatic)"
                 }

@@ -4,7 +4,7 @@ import com.example.androidinfo.data.readers.PermissionsSnapshot
 
 /**
  * The gate for each permission group, built once from the one permission reading, so every
- * card words its prompts the same way and they all open together. A missing reading counts
+ * card words its prompts the same way, and they all open together. A missing reading counts
  * as not granted.
  */
 class Gates(private val permissions: PermissionsSnapshot?) {

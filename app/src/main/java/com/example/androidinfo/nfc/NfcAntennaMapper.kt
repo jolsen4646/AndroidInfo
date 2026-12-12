@@ -51,7 +51,7 @@ object NfcAntennaMapper {
         val bezelYMm = ((deviceHeightMm - screenHeightMm) / 2f).coerceAtLeast(0f)
 
         // Platform origin is the top-left of the device body, the same corner as the screen origin.
-        // (The API 34 javadoc said bottom-left; that was a documentation error, since corrected.)
+        // (The API 34 Javadoc said bottom-left; that was a documentation error, since corrected.)
         val rawX = (antennaXMm - bezelXMm) / MM_PER_INCH * xdpi
         val rawY = (antennaYMm - bezelYMm) / MM_PER_INCH * ydpi
 

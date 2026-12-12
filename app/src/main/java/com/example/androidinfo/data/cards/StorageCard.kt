@@ -5,7 +5,6 @@ import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.NOT_EXPOSED
-import com.example.androidinfo.data.UNAVAILABLE
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.yesNo
 import com.example.androidinfo.data.readers.SpaceUsage

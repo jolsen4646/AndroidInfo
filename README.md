@@ -126,7 +126,7 @@ guessing:
 
 - **Memory make, model, type and speed** — no API exists, so the app shows no rows for them.
 - **Storage make and model** — read from `/sys/block` where permitted; most devices block it.
-- **True CPU utilisation** — `/proc/stat` is unreadable from Android 8 onwards. The app then shows an
+- **True CPU utilization** — `/proc/stat` is unreadable from Android 8 onwards. The app then shows an
   estimate based on how far each core's current frequency sits within its range, and labels it as an estimate.
 - **Fingerprint sensor type** — only reported when the device publishes an under-display sensor position.
 - **Satellite SOS** — there is no public call that says whether a device supports it. Pixel's Satellite SOS

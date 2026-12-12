@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Launcher icons for Android 6 and 7, which have no adaptive icons. They are vectors, which
+         belong in drawable/, so the mipmap names point at them. Android 8 and later use the
+         adaptive icons in mipmap-anydpi-v26 instead.
+         Lint expects a mipmap name to point at another mipmap; pointing at a drawable is the
+         intent here and Android resolves it. -->
+    <item name="ic_launcher" type="mipmap" tools:ignore="ReferenceType">@drawable/ic_launcher_legacy</item>
+    <item name="ic_launcher_round" type="mipmap" tools:ignore="ReferenceType">@drawable/ic_launcher_legacy_round</item>
+</resources>

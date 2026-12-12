@@ -71,7 +71,7 @@ class GroupBuilder {
 
     /**
      * A row whose value needs a permission. Granted: an ordinary row with the real value.
-     * Otherwise the same label with a prompt, and tapping it asks for the permission. Every
+     * Otherwise, the same label with a prompt, and tapping it asks for the permission. Every
      * gated row goes through here, so granting a permission turns all of its rows at once.
      */
     fun gatedRow(label: String, gate: Gate, value: () -> Any?) {

@@ -17,7 +17,7 @@ data class NfcSnapshot(
     val enabled: Boolean?,
     /** "Not supported", "Supported, on" or "Supported, off"; empty if unreadable; null before API 29. */
     val secureNfc: String?,
-    /** Real antenna positions, or in debug builds a labelled sample; null when there are none. */
+    /** Real antenna positions, or in debug builds a labeled sample; null when there are none. */
     val antenna: NfcAntennaData?,
 )
 
@@ -41,7 +41,7 @@ object NfcReader {
 
     /**
      * Antenna positions from the platform (API 34+, and only where the OEM filled them in).
-     * Debuggable builds fall back to a labelled sample so the locator can be exercised on
+     * Debuggable builds fall back to a labeled sample so the locator can be exercised on
      * emulators and devices that report nothing; release builds return null.
      */
     private fun antennaData(context: Context): NfcAntennaData? {

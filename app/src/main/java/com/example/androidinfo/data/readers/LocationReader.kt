@@ -33,7 +33,7 @@ data class LocationSnapshot(
     val gnssYear: Int?,
     /** Capability name to supported; null before API 30. */
     val capabilities: List<Pair<String, Boolean>>?,
-    /** Carrier frequencies the antennas are characterised for; null before API 31. */
+    /** Carrier frequencies the antennas are characterized for; null before API 31. */
     val antennaFrequenciesMhz: List<Double>?,
     /** Null before API 34, or when the chip does not list them. */
     val signals: List<GnssSignalSnapshot>?,

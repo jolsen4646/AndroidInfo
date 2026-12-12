@@ -101,7 +101,7 @@ object LocationCard {
         )
     }
 
-    /** Band names from the listed signals, or failing that from the antenna characterisation. */
+    /** Band names from the listed signals, or failing that from the antenna characterization. */
     private fun bands(location: LocationSnapshot): List<String> {
         val frequencies = location.signals?.map { it.frequencyMhz }?.takeIf { it.isNotEmpty() }
             ?: location.antennaFrequenciesMhz.orEmpty()

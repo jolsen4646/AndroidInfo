@@ -31,21 +31,21 @@ data class CpuSnapshot(
     /** /proc/cpuinfo contents; read once per process, since they never change. */
     val parsed: ParsedCpuInfo,
     val cores: List<CoreState>,
-    /** Whole-system utilisation since the previous reading, or null when /proc/stat is blocked. */
+    /** Whole-system utilization since the previous reading, or null when /proc/stat is blocked. */
     val measuredLoad: Float?,
 )
 
 /**
  * CPU identity, topology and a live load figure. Polled once a second.
  *
- * True utilisation needs /proc/stat, which apps have not been able to read since Android 8.
+ * True utilization needs /proc/stat, which apps have not been able to read since Android 8.
  * Where it is blocked the load shown is an estimate: each core's current frequency as a share
- * of its min..max range.
+ * of its min–max range.
  */
 /**
  * Reads CPU identity, topology and load. Polled once a second.
  *
- * True utilisation needs /proc/stat, which apps have not been able to read since Android 8.
+ * True utilization needs /proc/stat, which apps have not been able to read since Android 8.
  * Where it is blocked the card shows an estimate from each core's current frequency.
  */
 object CpuReader {
@@ -60,7 +60,7 @@ object CpuReader {
         maxOf(fromSysfs, Runtime.getRuntime().availableProcessors(), parsed.cores.size)
     }
 
-    /** Previous /proc/stat sample as (total, idle) jiffies, for measured utilisation. */
+    /** Previous /proc/stat sample as (total, idle) jiffies, for measured utilization. */
     private var previousStat: Pair<Long, Long>? = null
 
     @Synchronized
@@ -92,7 +92,7 @@ object CpuReader {
 
     /**
      * A cpufreq value in kHz, or null when unreadable or implausible. Emulators and some
-     * virtualised kernels expose placeholder values such as 1 and 2 here.
+     * virtualized kernels expose placeholder values such as 1 and 2 here.
      */
     private fun readFrequency(path: String): Long? =
         SysFs.readLongOrNull(path)?.takeIf { it in MIN_PLAUSIBLE_KHZ..MAX_PLAUSIBLE_KHZ }
@@ -100,7 +100,7 @@ object CpuReader {
     private const val MIN_PLAUSIBLE_KHZ = 10_000L // 10 MHz
     private const val MAX_PLAUSIBLE_KHZ = 20_000_000L // 20 GHz
 
-    /** Whole-system utilisation since the previous poll, or null when /proc/stat is blocked. */
+    /** Whole-system utilization since the previous poll, or null when /proc/stat is blocked. */
     private fun measuredLoad(): Float? {
         val fields = SysFs.readLinesOrNull("/proc/stat")
             ?.firstOrNull { it.startsWith("cpu ") }

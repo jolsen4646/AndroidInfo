@@ -42,6 +42,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class InfoViewModel(application: Application) : AndroidViewModel(application) {
     private val context: Context get() = getApplication()
@@ -63,7 +65,7 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
                 // Satellites are only reported while the receiver is on, so it follows the Location card.
                 SatelliteSkyReader.setActive(context, locationCardOpen)
                 emit(Readers.live(context, build))
-                delay(LIVE_INTERVAL_MS)
+                delay(LIVE_INTERVAL)
             }
         } finally {
             // The screen stopped collecting (app in the background): never leave the receiver on.
@@ -136,7 +138,7 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
                 val readings = Readers.static(context)
                 staticReadings.value = readings
                 AppLog.debug("Static readings taken in ${SystemClock.elapsedRealtime() - started} ms; failed readers: ${readings.errors.keys}")
-                delay(RELOAD_DEBOUNCE_MS) // Display events arrive in bursts (e.g. on rotation).
+                delay(RELOAD_DEBOUNCE) // Display events arrive in bursts (e.g. on rotation).
             }
         }
         refresh()
@@ -192,7 +194,7 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private const val LIVE_INTERVAL_MS = 1_000L
-        private const val RELOAD_DEBOUNCE_MS = 500L
+        private val LIVE_INTERVAL = 1.seconds
+        private val RELOAD_DEBOUNCE = 500.milliseconds
     }
 }
