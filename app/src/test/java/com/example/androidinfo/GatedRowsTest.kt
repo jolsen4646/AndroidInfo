@@ -5,6 +5,9 @@ import com.example.androidinfo.data.Gate
 import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.LiveReadings
+import com.example.androidinfo.data.PermissionGroup.BLUETOOTH
+import com.example.androidinfo.data.PermissionGroup.LOCATION
+import com.example.androidinfo.data.PermissionGroup.PHONE
 import com.example.androidinfo.data.PermissionState
 import com.example.androidinfo.data.PermissionState.BLOCKED
 import com.example.androidinfo.data.PermissionState.GRANTED
@@ -37,6 +40,10 @@ import org.junit.Test
  * The permission rule: a row that needs a permission shows a prompt in place of its value,
  * and once the permission is granted every such row, in every card, shows real data.
  */
+private val REQUEST_LOCATION = InfoAction.RequestPermission(LOCATION)
+private val REQUEST_PHONE = InfoAction.RequestPermission(PHONE)
+private val REQUEST_BLUETOOTH = InfoAction.RequestPermission(BLUETOOTH)
+
 class GatedRowsTest {
     private fun build(apiLevel: Int = 37) = BuildInfo(
         manufacturer = "Google", brand = "google", model = "Pixel 10", device = "frankel", product = "frankel",
@@ -102,7 +109,7 @@ class GatedRowsTest {
                 name = if (hasBluetooth) "Pixel 10" else null,
                 pairedDevices = if (hasBluetooth) listOf(PairedDeviceSnapshot("Buds", 3, 0x0400)) else null,
             ),
-            permissions = PermissionsSnapshot(location, precise, phone, bluetooth),
+            permissions = PermissionsSnapshot(mapOf(LOCATION to location, PHONE to phone, BLUETOOTH to bluetooth), precise),
             errors = emptyMap(),
         )
         return DeviceReadings(build(apiLevel), live, static)
@@ -122,15 +129,15 @@ class GatedRowsTest {
         val r = readings()
         assertEquals(
             listOf("location" to "Position", "location" to "Satellites in view", "network" to "Network name", "network" to "Access point address"),
-            prompts(r, InfoAction.REQUEST_LOCATION).map { it.first to it.second.label },
+            prompts(r, REQUEST_LOCATION).map { it.first to it.second.label },
         )
         assertEquals(
             listOf("cellular" to "Phone number", "cellular" to "SIM details"),
-            prompts(r, InfoAction.REQUEST_PHONE).map { it.first to it.second.label },
+            prompts(r, REQUEST_PHONE).map { it.first to it.second.label },
         )
         assertEquals(
             listOf("bluetooth" to "Device name", "bluetooth" to "Paired devices"),
-            prompts(r, InfoAction.REQUEST_BLUETOOTH).map { it.first to it.second.label },
+            prompts(r, REQUEST_BLUETOOTH).map { it.first to it.second.label },
         )
         assertEquals("Tap to allow location access", value(r, "location", "Position"))
         assertEquals("Tap to allow precise location access", value(r, "network", "Network name"))
@@ -160,9 +167,9 @@ class GatedRowsTest {
     @Test
     fun onePermissionDoesNotOpenAnothersRows() {
         val r = readings(phone = GRANTED)
-        assertTrue(prompts(r, InfoAction.REQUEST_PHONE).isEmpty())
-        assertEquals(4, prompts(r, InfoAction.REQUEST_LOCATION).size)
-        assertEquals(2, prompts(r, InfoAction.REQUEST_BLUETOOTH).size)
+        assertTrue(prompts(r, REQUEST_PHONE).isEmpty())
+        assertEquals(4, prompts(r, REQUEST_LOCATION).size)
+        assertEquals(2, prompts(r, REQUEST_BLUETOOTH).size)
     }
 
     @Test
@@ -170,7 +177,7 @@ class GatedRowsTest {
         val r = readings(location = GRANTED, precise = NOT_GRANTED)
         assertEquals(
             listOf("Satellites in view", "Network name", "Access point address"),
-            prompts(r, InfoAction.REQUEST_LOCATION).map { it.second.label },
+            prompts(r, REQUEST_LOCATION).map { it.second.label },
         )
         assertTrue(value(r, "location", "Position")!!.startsWith("1.00000"))
     }
@@ -200,11 +207,11 @@ class GatedRowsTest {
 
     @Test
     fun gatedRowIsAnOrdinaryRowOnceOpen() {
-        val open = group { gatedRow("Name", Gate(GRANTED, InfoAction.REQUEST_PHONE, "phone")) { "value" } }.items.single()
+        val open = group { gatedRow("Name", Gate(GRANTED, REQUEST_PHONE, "phone")) { "value" } }.items.single()
         assertEquals("value", open.value)
         assertNull(open.action)
-        val shut = group { gatedRow("Name", Gate(NOT_GRANTED, InfoAction.REQUEST_PHONE, "phone")) { error("must not be read") } }.items.single()
-        assertEquals(InfoAction.REQUEST_PHONE, shut.action)
+        val shut = group { gatedRow("Name", Gate(NOT_GRANTED, REQUEST_PHONE, "phone")) { error("must not be read") } }.items.single()
+        assertEquals(REQUEST_PHONE, shut.action)
     }
 
     @Test
@@ -213,5 +220,16 @@ class GatedRowsTest {
         assertEquals("Wearable", BluetoothCard.majorClass(0x0700))
         assertNull(BluetoothCard.majorClass(0x1F00))
         assertNull(BluetoothCard.majorClass(null))
+    }
+
+    @Test
+    fun theAllowAllButtonAsksForExactlyWhatRowsStillNeed() {
+        fun locked(r: DeviceReadings) = Cards.lockedGroups(Cards.build(r))
+        assertEquals(setOf(LOCATION, PHONE, BLUETOOTH), locked(readings()))
+        assertEquals(setOf(LOCATION, BLUETOOTH), locked(readings(phone = GRANTED)))
+        // Approximate location alone leaves rows waiting for precise, so Location is still asked for.
+        assertEquals(setOf(LOCATION), locked(readings(location = GRANTED, precise = NOT_GRANTED, phone = GRANTED, bluetooth = GRANTED)))
+        assertEquals(setOf(PHONE), locked(readings(location = GRANTED, phone = BLOCKED, bluetooth = GRANTED)))
+        assertTrue(locked(readings(location = GRANTED, phone = GRANTED, bluetooth = GRANTED)).isEmpty())
     }
 }

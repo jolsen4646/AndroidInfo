@@ -2,7 +2,9 @@ package com.example.androidinfo.data.cards
 
 import com.example.androidinfo.data.DeviceReadings
 import com.example.androidinfo.data.Gates
+import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.UNAVAILABLE
 import com.example.androidinfo.data.group
 
@@ -12,6 +14,15 @@ import com.example.androidinfo.data.group
  * cannot differ between them.
  */
 object Cards {
+    /**
+     * The permission groups some row is still waiting for. The "Allow all" button asks for exactly
+     * these, so it is there while any row prompts and gone once none does.
+     */
+    fun lockedGroups(sections: List<InfoSection>): Set<PermissionGroup> =
+        sections.flatMapTo(LinkedHashSet()) { section ->
+            section.groups.flatMap { it.items }.mapNotNull { (it.action as? InfoAction.RequestPermission)?.group }
+        }
+
     fun build(r: DeviceReadings): List<InfoSection> {
         val build = r.build
         val live = r.live

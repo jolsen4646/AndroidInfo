@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.os.Build
+import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.guarded
 
 data class PairedDeviceSnapshot(
@@ -32,7 +33,7 @@ object BluetoothReader {
     /** Null when the device has no Bluetooth adapter. */
     fun read(context: Context): BluetoothSnapshot? {
         val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return null
-        val allowed = PermissionReader.permissionsFor(PermissionReader.BLUETOOTH).all { PermissionReader.granted(context, it) }
+        val allowed = PermissionReader.granted(context, PermissionGroup.BLUETOOTH)
         return BluetoothSnapshot(
             enabled = guarded { adapter.isEnabled },
             leFeatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) guarded { leFeatures(adapter) } else null,

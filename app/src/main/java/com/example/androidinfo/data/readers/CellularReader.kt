@@ -6,6 +6,7 @@ import android.os.Build
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.telephony.euicc.EuiccManager
+import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.guarded
 
 /**
@@ -73,7 +74,7 @@ object CellularReader {
     /** Null when the device has no telephony service at all. */
     fun read(context: Context): CellularSnapshot? {
         val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return null
-        val phone = PermissionReader.permissionsFor(PermissionReader.PHONE).all { PermissionReader.granted(context, it) }
+        val phone = PermissionReader.granted(context, PermissionGroup.PHONE)
         val subscriptions = if (phone) subscriptions(context) else null
         @Suppress("DEPRECATION") // phoneCount is the only count before API 30.
         val modems = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) guarded { telephony.activeModemCount } else guarded { telephony.phoneCount }

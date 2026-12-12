@@ -6,12 +6,15 @@ const val NOT_EXPOSED = "Not exposed by Android"
 /** Shown when the API exists but returned nothing (or failed) on this device. */
 const val UNAVAILABLE = "Unavailable"
 
-/** What tapping a row does. [permission] actions ask Android for a permission. */
-enum class InfoAction(val permission: Boolean = false) {
-    SHOW_NFC_ANTENNA,
-    REQUEST_LOCATION(permission = true),
-    REQUEST_PHONE(permission = true),
-    REQUEST_BLUETOOTH(permission = true),
+/** What tapping a row does. */
+sealed interface InfoAction {
+    /** True for actions that ask Android for a permission. */
+    val permission: Boolean get() = this is RequestPermission
+
+    data object ShowNfcAntenna : InfoAction
+
+    /** Asks for one of the groups listed in AppPermissions.kt. */
+    data class RequestPermission(val group: PermissionGroup) : InfoAction
 }
 
 enum class PermissionState {

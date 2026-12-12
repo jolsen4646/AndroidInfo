@@ -23,6 +23,7 @@ import com.example.androidinfo.data.StaticReadings
 import com.example.androidinfo.data.cards.Cards
 import com.example.androidinfo.data.guarded
 import com.example.androidinfo.data.readers.BuildInfo
+import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.readers.PermissionReader
 import com.example.androidinfo.data.readers.Readers
 import com.example.androidinfo.data.readers.SatelliteSkyReader
@@ -151,12 +152,23 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         locationCardOpen = open
     }
 
-    /** The permission groups to ask Android for when a gated row is tapped. */
-    fun permissionsFor(group: String): Array<String> = PermissionReader.permissionsFor(group)
+    /** What to ask Android for to unlock [groups]. Empty when this Android version needs no dialog for them. */
+    fun permissionsFor(groups: Collection<PermissionGroup>): Array<String> =
+        groups.flatMap { PermissionReader.permissionsFor(it) }.distinct().toTypedArray()
 
-    /** Records whether Android refused to show the dialog for [group], then re-reads everything. */
-    fun onPermissionResult(group: String, blocked: Boolean) {
-        PermissionReader.setBlocked(context, group, blocked)
+    /**
+     * Records the outcome of a request for [groups], then re-reads everything. [noDialog] means
+     * Android refused without showing anything, so only Settings can allow them now.
+     */
+    fun onPermissionResult(groups: Collection<PermissionGroup>, noDialog: Boolean) {
+        for (group in groups) {
+            when {
+                noDialog -> PermissionReader.setBlocked(context, group, true)
+                // A dialog was shown. For one group that proves it is not blocked; for several,
+                // only a grant does, since Android skips the blocked ones silently.
+                groups.size == 1 || PermissionReader.granted(context, group) -> PermissionReader.setBlocked(context, group, false)
+            }
+        }
         refresh()
     }
 

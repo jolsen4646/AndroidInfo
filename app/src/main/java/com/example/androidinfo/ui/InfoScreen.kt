@@ -49,7 +49,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidinfo.R
 import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoSection
-import com.example.androidinfo.data.readers.PermissionReader
+import com.example.androidinfo.data.PermissionGroup
+import com.example.androidinfo.data.cards.Cards
 import com.example.androidinfo.nfc.NfcAntennaData
 
 /** Only the summary card starts open; every detail card opens on tap. */
@@ -76,22 +77,24 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
     var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
 
-    // A permission is only ever asked for here, in answer to a tap on a row that needs it.
-    var pendingGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    // A permission is only ever asked for here, in answer to a tap: on a row that needs it,
+    // or on the top-bar button that asks for everything the rows still need.
+    val lockedGroups = remember(sections) { Cards.lockedGroups(sections) }
+    var pendingGroups by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var requestedAt by rememberSaveable { mutableLongStateOf(0L) }
     val permissionLauncher = rememberLauncherForActivityResult(RequestMultiplePermissions()) { result ->
-        val group = pendingGroup ?: return@rememberLauncherForActivityResult
-        pendingGroup = null
+        val groups = pendingGroups.map { PermissionGroup.valueOf(it) }
+        pendingGroups = emptyList()
         // A refusal that comes back at once means Android showed no dialog: the user chose
         // "don't ask again" earlier, and only Settings can change it now.
-        val blocked = result.values.none { it } && SystemClock.elapsedRealtime() - requestedAt < NO_DIALOG_MS
-        viewModel.onPermissionResult(group, blocked)
-        if (blocked) openAppSettings(context)
+        val noDialog = result.values.none { it } && SystemClock.elapsedRealtime() - requestedAt < NO_DIALOG_MS
+        viewModel.onPermissionResult(groups, noDialog)
+        if (noDialog) openAppSettings(context)
     }
-    fun request(group: String) {
-        val permissions = viewModel.permissionsFor(group)
+    fun request(groups: Collection<PermissionGroup>) {
+        val permissions = viewModel.permissionsFor(groups)
         if (permissions.isEmpty()) return viewModel.refresh()
-        pendingGroup = group
+        pendingGroups = groups.map { it.name }
         requestedAt = SystemClock.elapsedRealtime()
         permissionLauncher.launch(permissions)
     }
@@ -112,6 +115,12 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                 TopAppBar(
                     title = { Text("AndroidInfo") },
                     actions = {
+                        // Only there while some row is still waiting for a permission.
+                        if (lockedGroups.isNotEmpty()) {
+                            IconButton(onClick = { request(lockedGroups) }) {
+                                Icon(painterResource(R.drawable.ic_permissions), contentDescription = "Allow all permissions")
+                            }
+                        }
                         IconButton(
                             onClick = { ReportExporter.share(context, sections) },
                             enabled = sections.isNotEmpty(),
@@ -141,10 +150,8 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                             },
                             onAction = { action ->
                                 when (action) {
-                                    InfoAction.SHOW_NFC_ANTENNA -> antennaOverlay = viewModel.antennaData()
-                                    InfoAction.REQUEST_LOCATION -> request(PermissionReader.LOCATION)
-                                    InfoAction.REQUEST_PHONE -> request(PermissionReader.PHONE)
-                                    InfoAction.REQUEST_BLUETOOTH -> request(PermissionReader.BLUETOOTH)
+                                    InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
+                                    is InfoAction.RequestPermission -> request(listOf(action.group))
                                 }
                             },
                         )

@@ -44,7 +44,8 @@ Other behaviour:
 - **Units**: storage is shown in decimal units (1 GB = 1,000,000,000 bytes), as drives are sold and as
   Android Settings reports it; memory is shown in binary units (1 GB = 1024³ bytes), as RAM is sold.
 - **Copy**: long-press any row to copy its value.
-- **Share**: the top-bar share button exports the whole report as plain text.
+- **Share**: the top-bar share button exports the whole report as plain text. The format is
+  documented in [docs/REPORT_FORMAT.md](docs/REPORT_FORMAT.md) for anyone who wants to read it by program.
 
 ## Permissions: only when you tap
 
@@ -52,6 +53,14 @@ The app never asks for a permission on its own, at install or at launch. Informa
 has its own row, in its normal place, reading **Tap to allow … access**. Android's dialog appears only
 when you tap such a row. Once you allow it, every row that needed that permission, in every card,
 shows the real value and no longer mentions the permission.
+
+**Allow everything at once:** while any row is still waiting for a permission, a small key button
+sits in the top bar next to Share. Tapping it asks for every permission the rows still need, one
+Android dialog after another; you can refuse any of them. It disappears once nothing is waiting.
+
+Every permission the app uses, with the Android versions it applies to and what it is for, is listed
+in one file: `app/src/main/java/com/example/androidinfo/data/AppPermissions.kt`. The gated rows, the
+button and the requests are all derived from it, and a unit test fails if the manifest differs.
 
 | Permission | Rows it unlocks |
 |---|---|

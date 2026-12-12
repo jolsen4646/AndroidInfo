@@ -52,12 +52,12 @@ object NfcCard {
                             antenna.antennas.forEachIndexed { index, (x, y) ->
                                 row("Antenna ${index + 1}") { "$x mm from left, $y mm from top" }
                             }
-                            item(InfoItem("Show antenna location", "Tap to show on screen", action = InfoAction.SHOW_NFC_ANTENNA))
+                            item(InfoItem("Show antenna location", "Tap to show on screen", action = InfoAction.ShowNfcAntenna))
                         }
                         else -> {
                             row("Position") { missingAntennaReason(nfc, build) }
                             if (antenna != null) {
-                                item(InfoItem("Preview antenna locator", "Debug build: tap to show a sample position", action = InfoAction.SHOW_NFC_ANTENNA))
+                                item(InfoItem("Preview antenna locator", "Debug build: tap to show a sample position", action = InfoAction.ShowNfcAntenna))
                             }
                         }
                     }

@@ -1,0 +1,67 @@
+package com.example.androidinfo.data
+
+/**
+ * Every permission the app uses, in one place. The manifest has to repeat the names (Android
+ * requires that), and AppPermissionsTest fails if the two ever differ.
+ *
+ * To add a permission: add it here, add its line to AndroidManifest.xml, and use
+ * `gatedRow(label, gates.of(group))` for the rows it unlocks.
+ */
+
+/** One Android permission and the API levels on which the app uses it. */
+data class AndroidPermission(val name: String, val minSdk: Int = 1, val maxSdk: Int = Int.MAX_VALUE) {
+    fun appliesTo(sdk: Int): Boolean = sdk in minSdk..maxSdk
+}
+
+/**
+ * Runtime permissions, grouped the way Android asks for them: one dialog per group. The app
+ * asks only when the user taps a gated row or the "Allow all" button.
+ */
+enum class PermissionGroup(
+    /** Stable name, used to remember that Android has stopped showing this group's dialog. */
+    val key: String,
+    /** What the prompt calls it: "Tap to allow [access] access". */
+    val access: String,
+    val unlocks: String,
+    val permissions: List<AndroidPermission>,
+) {
+    LOCATION(
+        key = "location",
+        access = "location",
+        unlocks = "Position, satellites in view, Wi-Fi network name and access-point address",
+        permissions = listOf(
+            AndroidPermission("android.permission.ACCESS_FINE_LOCATION"),
+            AndroidPermission("android.permission.ACCESS_COARSE_LOCATION"),
+        ),
+    ),
+    PHONE(
+        key = "phone",
+        access = "phone",
+        unlocks = "Phone number, per-SIM details, network type on Android 12 and older",
+        permissions = listOf(
+            AndroidPermission("android.permission.READ_PHONE_STATE"),
+            AndroidPermission("android.permission.READ_PHONE_NUMBERS", minSdk = Api.O),
+        ),
+    ),
+    BLUETOOTH(
+        key = "bluetooth",
+        access = "Bluetooth",
+        unlocks = "Bluetooth device name and paired devices",
+        // Before Android 12 the install-time BLUETOOTH permission covers this, so there is nothing to ask.
+        permissions = listOf(AndroidPermission("android.permission.BLUETOOTH_CONNECT", minSdk = Api.S)),
+    ),
+    ;
+
+    /** What to ask Android for on API level [sdk]. Empty means no dialog is needed there. */
+    fun toRequest(sdk: Int): List<String> = permissions.filter { it.appliesTo(sdk) }.map { it.name }
+}
+
+/** Install-time permissions: Android grants these without asking the user. */
+enum class InstallPermission(val permission: AndroidPermission, val purpose: String) {
+    NFC(AndroidPermission("android.permission.NFC"), "NFC state and antenna positions"),
+    BIOMETRIC(AndroidPermission("android.permission.USE_BIOMETRIC"), "Which biometrics are available and enrolled"),
+    NETWORK_STATE(AndroidPermission("android.permission.ACCESS_NETWORK_STATE"), "Active connection, addresses, DNS"),
+    WIFI_STATE(AndroidPermission("android.permission.ACCESS_WIFI_STATE"), "Wi-Fi band, link speed, signal"),
+    BASIC_PHONE_STATE(AndroidPermission("android.permission.READ_BASIC_PHONE_STATE", minSdk = Api.T), "Network type on Android 13 and later"),
+    BLUETOOTH_LEGACY(AndroidPermission("android.permission.BLUETOOTH", maxSdk = Api.R), "Bluetooth name and paired devices up to Android 11"),
+}
