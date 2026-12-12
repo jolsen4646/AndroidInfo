@@ -58,7 +58,7 @@ object LocationCard {
                         else -> {
                             row("In view") { satellites.size }
                             row("Used in fix") { satellites.count { it.usedInFix } }
-                            for ((constellation, group) in satellites.groupBy { Names.gnssConstellation(it.constellation) }.toSortedMap()) {
+                            for ([constellation, group] in satellites.groupBy { Names.gnssConstellation(it.constellation) }.toSortedMap()) {
                                 row(constellation) { describe(group) }
                             }
                         }
@@ -80,7 +80,7 @@ object LocationCard {
                     rowIfPresent("Signals") {
                         location.signals?.takeIf { it.isNotEmpty() }
                             ?.groupBy { Names.gnssConstellation(it.constellation) }
-                            ?.map { (constellation, signals) ->
+                            ?.map { [constellation, signals] ->
                                 "$constellation: " + signals.map { signal ->
                                     Names.gnssBand(signal.frequencyMhz) ?: "${Formatters.decimal(signal.frequencyMhz)} MHz"
                                 }.distinct().joinToString(", ")
@@ -90,7 +90,7 @@ object LocationCard {
                 },
                 location.capabilities?.takeIf { it.isNotEmpty() }?.let { capabilities ->
                     group("GNSS capabilities") {
-                        for ((name, supported) in capabilities) row(name) { yesNo(supported) }
+                        for ([name, supported] in capabilities) row(name) { yesNo(supported) }
                     }
                 },
                 group("Providers") {

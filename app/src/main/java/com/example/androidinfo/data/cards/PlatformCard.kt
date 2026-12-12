@@ -25,7 +25,7 @@ object PlatformCard {
                 group("SDK extensions") {
                     val extensions = platform.sdkExtensions
                     if (extensions.isNullOrEmpty()) row("SDK extensions") { extensions?.let { "None reported" } }
-                    extensions?.forEach { (level, version) -> row(extensionName(level)) { "Version $version" } }
+                    extensions?.forEach { [level, version] -> row(extensionName(level)) { "Version $version" } }
                 }
             } else {
                 null

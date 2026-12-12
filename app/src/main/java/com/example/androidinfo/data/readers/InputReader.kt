@@ -87,7 +87,7 @@ object InputReader {
             "Tick" to VibrationEffect.EFFECT_TICK,
         )
         val support = vibrator.areEffectsSupported(*effects.map { it.second }.toIntArray())
-        return effects.mapIndexed { index, (name, _) ->
+        return effects.mapIndexed { index, [name, _] ->
             name to when (support[index]) {
                 Vibrator.VIBRATION_EFFECT_SUPPORT_YES -> true
                 Vibrator.VIBRATION_EFFECT_SUPPORT_NO -> false
@@ -111,6 +111,6 @@ object InputReader {
             }
         }
         val support = vibrator.arePrimitivesSupported(*primitives.map { it.second }.toIntArray())
-        return primitives.mapIndexed { index, (name, _) -> name to support[index] }
+        return primitives.mapIndexed { index, [name, _] -> name to support[index] }
     }
 }

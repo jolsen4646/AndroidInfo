@@ -26,7 +26,7 @@ object CpuCard {
         row("Core types") {
             parsed.cores.mapNotNull { it.name }
                 .groupingBy { it }.eachCount()
-                .map { (name, count) -> "$count × $name" }
+                .map { [name, count] -> "$count × $name" }
                 .joinToString("\n")
         }
         row("Cores") {
@@ -46,7 +46,7 @@ object CpuCard {
         val byMax = cores.filter { it.maxKhz != null }.groupBy { it.maxKhz!! }
         if (byMax.isEmpty()) return null
         return byMax.toSortedMap(compareByDescending { it })
-            .map { (max, members) -> "${members.size} × up to ${Formatters.frequencyKhz(max)}" }
+            .map { [max, members] -> "${members.size} × up to ${Formatters.frequencyKhz(max)}" }
             .joinToString("\n")
     }
 

@@ -181,7 +181,7 @@ private fun placeAntennas(view: View, data: NfcAntennaData): List<AntennaPlaceme
     val naturalHeight = if (quarterTurned) metrics.widthPixels else metrics.heightPixels
     if (metrics.xdpi <= 0f || metrics.ydpi <= 0f) return emptyList()
 
-    return data.antennas.map { (x, y) ->
+    return data.antennas.map { [x, y] ->
         NfcAntennaMapper.map(
             antennaXMm = x,
             antennaYMm = y,

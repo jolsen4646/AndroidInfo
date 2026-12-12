@@ -48,7 +48,7 @@ object BluetoothCard {
                     group("Low Energy features") {
                         val leFeatures = bluetooth.leFeatures
                         if (leFeatures == null) row("Low Energy features") { null }
-                        leFeatures?.forEach { (name, supported) -> row(name) { yesNo(supported) } }
+                        leFeatures?.forEach { [name, supported] -> row(name) { yesNo(supported) } }
                         if (build.apiLevel >= Api.T) {
                             row("LE Audio") { bluetooth.leAudio?.let(::yesNo) ?: "Not reported (Bluetooth may be off)" }
                         }

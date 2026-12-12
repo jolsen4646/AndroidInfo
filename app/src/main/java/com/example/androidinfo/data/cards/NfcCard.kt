@@ -49,7 +49,7 @@ object NfcCard {
                         antenna != null && !antenna.sample -> {
                             row("Device size") { "${antenna.deviceWidthMm} × ${antenna.deviceHeightMm} mm" }
                             row("Foldable") { yesNo(antenna.foldable) }
-                            antenna.antennas.forEachIndexed { index, (x, y) ->
+                            antenna.antennas.forEachIndexed { index, [x, y] ->
                                 row("Antenna ${index + 1}") { "$x mm from left, $y mm from top" }
                             }
                             item(InfoItem("Show antenna location", "Tap to show on screen", action = InfoAction.ShowNfcAntenna))

@@ -37,10 +37,10 @@ class CardsArePureTest {
         assertTrue("expected card sources", sources.size > 5)
         val violations = sources.flatMap { file ->
             file.readLines().withIndex()
-                .filterNot { (_, line) -> line.trimStart().startsWith("*") || line.trimStart().startsWith("//") || line.trimStart().startsWith("/*") }
-                .flatMap { (index, line) ->
-                    forbidden.filter { (pattern, _) -> pattern.containsMatchIn(line) }
-                        .map { (_, name) -> "${file.name}:${index + 1} uses $name" }
+                .filterNot { [_, line] -> line.trimStart().startsWith("*") || line.trimStart().startsWith("//") || line.trimStart().startsWith("/*") }
+                .flatMap { [index, line] ->
+                    forbidden.filter { [pattern, _] -> pattern.containsMatchIn(line) }
+                        .map { [_, name] -> "${file.name}:${index + 1} uses $name" }
                 }
         }
         assertTrue("Cards must only format readings:\n" + violations.joinToString("\n"), violations.isEmpty())

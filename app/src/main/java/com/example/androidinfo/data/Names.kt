@@ -21,7 +21,7 @@ object Names {
     fun gnssBand(mhz: Double): String? = when (mhz) {
         in 1598.0..1606.0 -> "G1" // GLONASS uses a different frequency per satellite.
         in 1242.0..1249.5 -> "G2"
-        else -> gnssBands.firstOrNull { (centre, _) -> kotlin.math.abs(centre - mhz) < 0.6 }?.second
+        else -> gnssBands.firstOrNull { [centre, _] -> kotlin.math.abs(centre - mhz) < 0.6 }?.second
     }
 
     /** `GnssStatus.CONSTELLATION_*` to a name. */
@@ -92,7 +92,7 @@ object Names {
 
     /** The kinds of input an `InputDevice.getSources()` bitmask covers. */
     fun inputKinds(sources: Int): List<String> {
-        val kinds = inputKinds.filter { (mask, _) -> sources and mask == mask }.map { it.second }
+        val kinds = inputKinds.filter { [mask, _] -> sources and mask == mask }.map { it.second }
         // A Bluetooth stylus's bits include the plain stylus's; name it once.
         return if ("Bluetooth stylus" in kinds) kinds - "Stylus" else kinds
     }
