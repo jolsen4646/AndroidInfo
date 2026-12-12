@@ -1,7 +1,6 @@
 package com.example.androidinfo.data.readers
 
 import android.annotation.SuppressLint
-import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Resources
 import androidx.biometric.BiometricManager
@@ -16,7 +15,6 @@ data class BiometricSnapshot(
     /** `BiometricManager.canAuthenticate` result codes; null when the call failed. */
     val strongStatus: Int?,
     val weakStatus: Int?,
-    val deviceSecure: Boolean?,
 )
 
 object BiometricReader {
@@ -26,9 +24,6 @@ object BiometricReader {
             underDisplaySensor = underDisplaySensor(),
             strongStatus = guarded { biometrics.canAuthenticate(Authenticators.BIOMETRIC_STRONG) },
             weakStatus = guarded { biometrics.canAuthenticate(Authenticators.BIOMETRIC_WEAK) },
-            deviceSecure = guarded {
-                (context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure
-            },
         )
     }
 

@@ -1,15 +1,25 @@
 package com.example.androidinfo.data
 
+import com.example.androidinfo.data.readers.AudioSnapshot
 import com.example.androidinfo.data.readers.BatterySnapshot
 import com.example.androidinfo.data.readers.BiometricSnapshot
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.CameraSnapshot
+import com.example.androidinfo.data.readers.CellularSnapshot
+import com.example.androidinfo.data.readers.CodecSnapshot
 import com.example.androidinfo.data.readers.CpuSnapshot
 import com.example.androidinfo.data.readers.DisplaySnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.GpuSnapshot
+import com.example.androidinfo.data.readers.InputSnapshot
+import com.example.androidinfo.data.readers.LocationSnapshot
 import com.example.androidinfo.data.readers.MemorySnapshot
+import com.example.androidinfo.data.readers.NetworkSnapshot
 import com.example.androidinfo.data.readers.NfcSnapshot
+import com.example.androidinfo.data.readers.PlatformSnapshot
+import com.example.androidinfo.data.readers.PowerSnapshot
+import com.example.androidinfo.data.readers.SatelliteSnapshot
+import com.example.androidinfo.data.readers.SecuritySnapshot
 import com.example.androidinfo.data.readers.SensorSnapshot
 import com.example.androidinfo.data.readers.StorageSnapshot
 import com.example.androidinfo.data.readers.SystemSnapshot
@@ -27,10 +37,13 @@ data class DeviceReadings(val build: BuildInfo, val live: LiveReadings, val stat
 /** Readings whose values move; taken every second while the app is visible. */
 data class LiveReadings(
     val uptimeMs: Long?,
+    /** Wall-clock time of this reading, for ages such as the security patch's. */
+    val wallClockMs: Long?,
     val cpu: CpuSnapshot?,
     val memory: MemorySnapshot?,
     val storage: StorageSnapshot?,
     val battery: BatterySnapshot?,
+    val power: PowerSnapshot?,
     val errors: Map<String, String>,
 )
 
@@ -41,10 +54,20 @@ data class StaticReadings(
     val displays: List<DisplaySnapshot>?,
     val cameras: List<CameraSnapshot>?,
     val biometrics: BiometricSnapshot?,
+    val security: SecuritySnapshot?,
     val nfc: NfcSnapshot?,
     val gpu: GpuSnapshot?,
     val sensors: List<SensorSnapshot>?,
     /** Null also when the device has no Wi-Fi service; see `errors` to tell the two apart. */
     val wifi: WifiSnapshot?,
+    val location: LocationSnapshot?,
+    val audio: AudioSnapshot?,
+    val codecs: List<CodecSnapshot>?,
+    val input: InputSnapshot?,
+    val network: NetworkSnapshot?,
+    /** Null also when the device has no telephony service; see `errors` to tell the two apart. */
+    val cellular: CellularSnapshot?,
+    val platform: PlatformSnapshot?,
+    val satellite: SatelliteSnapshot?,
     val errors: Map<String, String>,
 )

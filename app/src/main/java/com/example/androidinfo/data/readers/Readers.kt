@@ -14,10 +14,12 @@ object Readers {
         val log = ErrorLog()
         return LiveReadings(
             uptimeMs = log.read("uptime") { SystemClock.elapsedRealtime() },
+            wallClockMs = log.read("clock") { System.currentTimeMillis() },
             cpu = log.read("cpu") { CpuReader.read(build) },
             memory = log.read("memory") { MemoryReader.read(context) },
             storage = log.read("storage") { StorageReader.read(context) },
             battery = log.read("battery") { BatteryReader.read(context) },
+            power = log.read("power") { PowerReader.read(context) },
             errors = log.errors,
         )
     }
@@ -30,10 +32,19 @@ object Readers {
             displays = log.read("displays") { DisplayReader.read(context) },
             cameras = log.read("cameras") { CameraReader.read(context) },
             biometrics = log.read("biometrics") { BiometricReader.read(context) },
+            security = log.read("security") { SecurityReader.read(context) },
             nfc = log.read("nfc") { NfcReader.read(context) },
             gpu = log.read("gpu") { GpuReader.read(context) },
             sensors = log.read("sensors") { SensorReader.read(context) },
             wifi = log.read("wifi") { WifiReader.read(context) },
+            location = log.read("location") { LocationReader.read(context) },
+            audio = log.read("audio") { AudioReader.read(context) },
+            codecs = log.read("codecs") { CodecReader.read() },
+            input = log.read("input") { InputReader.read(context) },
+            network = log.read("network") { NetworkReader.read(context) },
+            cellular = log.read("cellular") { CellularReader.read(context) },
+            platform = log.read("platform") { PlatformReader.read(context) },
+            satellite = log.read("satellite") { SatelliteReader.read(context) },
             errors = log.errors,
         )
     }

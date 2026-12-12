@@ -4,6 +4,14 @@ import android.app.Application
 import android.content.Context
 import android.hardware.camera2.CameraManager
 import android.hardware.display.DisplayManager
+import android.hardware.input.InputManager
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkRequest
 import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
@@ -82,6 +90,30 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         override fun onCameraUnavailable(cameraId: String) = check()
     }
 
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val inputManager = context.getSystemService(Context.INPUT_SERVICE) as InputManager
+    private val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    /** Headphones, USB audio and Bluetooth devices coming and going. */
+    private val audioCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refresh()
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = refresh()
+    }
+
+    /** Keyboards, mice and game controllers coming and going. */
+    private val inputListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = refresh()
+        override fun onInputDeviceRemoved(deviceId: Int) = refresh()
+        override fun onInputDeviceChanged(deviceId: Int) = Unit // Fires for trivial changes; resume covers the rest.
+    }
+
+    /** Connecting, disconnecting, or a change of address or DNS on any network. */
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = refresh()
+        override fun onLost(network: Network) = refresh()
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = refresh()
+    }
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             for (request in reloadRequests) {
@@ -92,6 +124,10 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         refresh()
         displayManager.registerDisplayListener(displayListener, mainHandler)
         cameraManager.registerAvailabilityCallback(cameraCallback, mainHandler)
+        audioManager.registerAudioDeviceCallback(audioCallback, mainHandler)
+        inputManager.registerInputDeviceListener(inputListener, mainHandler)
+        // Needs ACCESS_NETWORK_STATE, which is granted at install; guarded in case a device refuses.
+        guarded { connectivityManager.registerNetworkCallback(NetworkRequest.Builder().build(), networkCallback) }
     }
 
     /** Retakes the static readings. Called on resume, since settings may have changed. */
@@ -105,6 +141,9 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         displayManager.unregisterDisplayListener(displayListener)
         cameraManager.unregisterAvailabilityCallback(cameraCallback)
+        audioManager.unregisterAudioDeviceCallback(audioCallback)
+        inputManager.unregisterInputDeviceListener(inputListener)
+        guarded { connectivityManager.unregisterNetworkCallback(networkCallback) }
     }
 
     companion object {

@@ -10,10 +10,13 @@ import com.example.androidinfo.data.group
 import com.example.androidinfo.data.yesNo
 import android.os.BatteryManager
 import com.example.androidinfo.data.readers.BatterySnapshot
+import com.example.androidinfo.data.readers.BuildInfo
+import com.example.androidinfo.data.readers.PowerSnapshot
+import com.example.androidinfo.data.Api
 import java.util.Locale
 
 object BatteryCard {
-    fun section(battery: BatterySnapshot): InfoSection = InfoSection(
+    fun section(battery: BatterySnapshot, power: PowerSnapshot?, build: BuildInfo): InfoSection = InfoSection(
         id = "battery",
         title = "Battery",
         groups = listOf(
@@ -36,6 +39,30 @@ object BatteryCard {
                 if (battery.cycleCountSupported) {
                     row("Charge cycles") { battery.cycleCount?.takeIf { it > 0 } ?: "Not reported" }
                 }
+            },
+            group("Thermal") {
+                if (build.apiLevel >= Api.Q) {
+                    row("Thermal status") { power?.thermalStatus?.let(::thermalStatus) }
+                } else {
+                    row("Thermal status") { "Reported from Android 10 only" }
+                }
+                if (build.apiLevel >= Api.R) {
+                    row("Headroom") {
+                        power?.let { p ->
+                            p.thermalHeadroom?.let { "${(it * 100).toInt()}% of the way to heavy throttling" }
+                                ?: "Not reported by this device"
+                        }
+                    }
+                }
+                for (zone in power?.thermalZones.orEmpty()) {
+                    row(zone.type) { String.format(Locale.US, "%.1f °C", zone.milliCelsius / 1000.0) }
+                }
+            },
+            group("Power management") {
+                row("Battery saver") { power?.powerSaveMode?.let { if (it) "On" else "Off" } }
+                row("Doze (device idle)") { power?.deviceIdle?.let { if (it) "Active" else "Not active" } }
+                row("This app exempt from battery optimisation") { power?.exemptFromBatteryOptimisation?.let(::yesNo) }
+                rowIfPresent("Time until full") { power?.chargeTimeRemainingMs?.let(Formatters::duration) }
             },
         ),
     )
@@ -67,6 +94,18 @@ object BatteryCard {
         BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Over voltage"
         BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
         BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Failure"
+        else -> "Unknown"
+    }
+
+    /** `PowerManager.THERMAL_STATUS_*` values. */
+    private fun thermalStatus(status: Int): String = when (status) {
+        0 -> "Normal"
+        1 -> "Light throttling"
+        2 -> "Moderate throttling"
+        3 -> "Severe throttling"
+        4 -> "Critical"
+        5 -> "Emergency"
+        6 -> "Shutting down"
         else -> "Unknown"
     }
 }

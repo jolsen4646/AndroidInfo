@@ -24,19 +24,35 @@ object Cards {
             },
             safely("device", "Device") { DeviceCard.section(build, static.system, live.uptimeMs) },
             safely("os", "Operating system") { OsCard.section(build, static.system) },
+            card(r, "platform", "Platform components", static.platform) { PlatformCard.section(it, build) },
+            card(r, "security", "Security", static.security) {
+                SecurityCard.section(it, build, static.features, live.storage, live.wallClockMs)
+            },
             card(r, "cpu", "CPU", live.cpu) { CpuCard.section(it, static.system) },
+            card(r, "gpu", "GPU", static.gpu) { GpuCard.section(it, static.features, build) },
             card(r, "memory", "Memory", live.memory) { MemoryCard.section(it) },
             card(r, "storage", "Storage", live.storage) { StorageCard.section(it) },
             card(r, "displays", "Displays", static.displays) { DisplayCard.section(it) },
             card(r, "cameras", "Cameras", static.cameras) { CameraCard.section(it) },
-            card(r, "biometrics", "Biometrics", static.biometrics) { BiometricCard.section(it, static.features, build) },
-            card(r, "nfc", "NFC", static.nfc) { NfcCard.section(it, static.features, build) },
-            card(r, "battery", "Battery", live.battery) { BatteryCard.section(it) },
-            card(r, "gpu", "GPU", static.gpu) { GpuCard.section(it, static.features, build) },
-            card(r, "sensors", "Sensors", static.sensors) { SensorCard.section(it) },
-            card(r, "features", "Connectivity", static.features, id = "connectivity") {
-                ConnectivityCard.section(it, static.wifi, build)
+            card(r, "audio", "Audio", static.audio) { AudioCard.section(it, static.features, build) },
+            card(r, "codecs", "Media codecs", static.codecs) { CodecCard.section(it) },
+            card(r, "input", "Input and haptics", static.input) { InputCard.section(it, static.features, build) },
+            card(r, "biometrics", "Biometrics", static.biometrics) {
+                BiometricCard.section(it, static.security, static.features, build)
             },
+            card(r, "nfc", "NFC", static.nfc) { NfcCard.section(it, static.features, build) },
+            card(r, "location", "Location", static.location) { LocationCard.section(it, static.features, build) },
+            card(r, "network", "Network", static.network) { NetworkCard.section(it, build) },
+            // No telephony service is an answer ("No"), not a failure; only a failed read is an error.
+            r.error("cellular")?.let { errorSection(CellularCard.ID, CellularCard.TITLE, it) }
+                ?: safely(CellularCard.ID, CellularCard.TITLE) {
+                    CellularCard.section(static.cellular, static.features, build)
+                },
+            card(r, "features", "Connectivity", static.features, id = "connectivity") {
+                ConnectivityCard.section(it, static.wifi, static.satellite, static.network, build)
+            },
+            card(r, "battery", "Battery", live.battery) { BatteryCard.section(it, live.power, build) },
+            card(r, "sensors", "Sensors", static.sensors) { SensorCard.section(it) },
             card(r, "features", "System features", static.features) { FeaturesCard.section(it) },
         )
     }

@@ -4,9 +4,12 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import com.example.androidinfo.data.Api
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.NOT_EXPOSED
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.FeaturesSnapshot
+import com.example.androidinfo.data.readers.NetworkSnapshot
+import com.example.androidinfo.data.readers.SatelliteSnapshot
 import com.example.androidinfo.data.readers.WifiSnapshot
 import com.example.androidinfo.data.yesNo
 
@@ -16,7 +19,16 @@ import com.example.androidinfo.data.yesNo
  */
 @SuppressLint("InlinedApi")
 object ConnectivityCard {
-    fun section(features: FeaturesSnapshot, wifi: WifiSnapshot?, build: BuildInfo): InfoSection {
+    /** NetworkCapabilities.TRANSPORT_SATELLITE. */
+    private const val SATELLITE_TRANSPORT = 10
+
+    fun section(
+        features: FeaturesSnapshot,
+        wifi: WifiSnapshot?,
+        satellite: SatelliteSnapshot?,
+        network: NetworkSnapshot?,
+        build: BuildInfo,
+    ): InfoSection {
         fun has(feature: String) = yesNo(features.has(feature))
         return InfoSection(
             id = "connectivity",
@@ -43,6 +55,19 @@ object ConnectivityCard {
                     if (build.apiLevel >= Api.S) row("Ultra-wideband") { has(PackageManager.FEATURE_UWB) }
                     row("GPS") { has(PackageManager.FEATURE_LOCATION_GPS) }
                     row("Infrared emitter") { has(PackageManager.FEATURE_CONSUMER_IR) }
+                },
+                // Android has no public "supports satellite SOS" call; these are the signs an app can see.
+                group("Satellite") {
+                    row("Satellite SOS support") { NOT_EXPOSED }
+                    row("Satellite feature declared") {
+                        features.sortedNames.filter { "satellite" in it.lowercase() }.joinToString("\n").ifEmpty { "No" }
+                    }
+                    row("Pixel Satellite app") {
+                        satellite?.let { if (it.pixelSatelliteAppInstalled) "Installed" else "Not installed" }
+                    }
+                    row("Connected by satellite now") {
+                        network?.let { yesNo(SATELLITE_TRANSPORT in it.active?.transports.orEmpty()) }
+                    }
                 },
                 group("Ports") {
                     row("USB host") { has(PackageManager.FEATURE_USB_HOST) }

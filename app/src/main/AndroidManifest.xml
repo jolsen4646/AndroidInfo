@@ -2,14 +2,28 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Both are normal permissions: granted at install, no runtime prompt. -->
+    <!--
+        All four are normal permissions: granted at install, no runtime prompt. The app requests
+        nothing that prompts, and shows only what can be read without one.
+    -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!-- The app only reports on this hardware, so none of it is required. -->
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <!-- Lets the app see whether these two packages are installed, and their versions. Not a permission. -->
+    <queries>
+        <package android:name="com.google.android.gms" />
+        <package android:name="com.google.android.apps.stargate" />
+    </queries>
 
     <application
         android:allowBackup="true"

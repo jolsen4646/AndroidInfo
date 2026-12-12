@@ -1,5 +1,6 @@
 package com.example.androidinfo.data.cards
 
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import androidx.biometric.BiometricManager
 import com.example.androidinfo.data.Api
@@ -9,10 +10,18 @@ import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BiometricSnapshot
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.FeaturesSnapshot
+import com.example.androidinfo.data.readers.SecuritySnapshot
 import com.example.androidinfo.data.yesNo
 
+/** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
+@SuppressLint("InlinedApi")
 object BiometricCard {
-    fun section(biometrics: BiometricSnapshot, features: FeaturesSnapshot?, build: BuildInfo): InfoSection {
+    fun section(
+        biometrics: BiometricSnapshot,
+        security: SecuritySnapshot?,
+        features: FeaturesSnapshot?,
+        build: BuildInfo,
+    ): InfoSection {
         val hasFingerprint = features?.has(PackageManager.FEATURE_FINGERPRINT)
         val sensor = biometrics.underDisplaySensor
         return InfoSection(
@@ -39,7 +48,7 @@ object BiometricCard {
                 group("Status") {
                     row("Strong biometric (Class 3)") { biometrics.strongStatus?.let(::status) }
                     row("Weak biometric (Class 2)") { biometrics.weakStatus?.let(::status) }
-                    row("Screen lock set") { biometrics.deviceSecure?.let(::yesNo) }
+                    row("Screen lock set") { security?.deviceSecure?.let(::yesNo) }
                     if (build.apiLevel >= Api.P) {
                         row("StrongBox keystore") {
                             features?.has(PackageManager.FEATURE_STRONGBOX_KEYSTORE)?.let(::yesNo)
