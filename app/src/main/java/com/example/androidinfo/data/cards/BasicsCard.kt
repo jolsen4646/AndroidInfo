@@ -92,7 +92,7 @@ object BasicsCard {
                 }
 
                 row("NFC") { nfc?.let { nfcState(it, features) } }
-                row("Developer options") { security?.let(SecurityCard::developerOptions) }
+                row("Developer options") { security?.let { SecurityCard.developerOptions(it, build.apiLevel) } }
                 row("USB debugging") { security?.let(SecurityCard::usbDebugging) }
                 if (build.apiLevel >= Api.R) {
                     row("Wireless debugging") { security?.let(SecurityCard::wirelessDebugging) }

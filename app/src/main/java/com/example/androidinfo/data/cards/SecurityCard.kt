@@ -15,10 +15,32 @@ import com.example.androidinfo.data.yesNo
 /** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
 @SuppressLint("InlinedApi")
 object SecurityCard {
-    /** Shared with the summary card, so both describe the one reading the same way. */
-    fun developerOptions(security: SecuritySnapshot): String? = security.developerOptions?.let { if (it) "On" else "Off" }
+    /**
+     * Shared with the summary card, so both describe the one reading the same way.
+     *
+     * Some Android 17 builds answer "off" to apps for developer options and USB debugging
+     * whatever the real state. So "on" is believed from any source, and "off" is only stated
+     * plainly where Android is not known to hide it.
+     */
+    fun developerOptions(security: SecuritySnapshot, apiLevel: Int): String? = when {
+        security.developerOptions == true -> "On"
+        // Debugging can only be switched on from developer options.
+        usbDebuggingOn(security) || security.wirelessDebugging == true -> "On (debugging is on)"
+        security.developerOptions == null -> null
+        apiLevel >= HIDES_DEVELOPER_STATE -> "Off, or hidden by Android"
+        else -> "Off"
+    }
 
-    fun usbDebugging(security: SecuritySnapshot): String? = security.usbDebugging?.let { if (it) "On" else "Off" }
+    fun usbDebugging(security: SecuritySnapshot): String? = when {
+        usbDebuggingOn(security) -> "On"
+        security.usbDebugging == null && security.usbAdbActive == null -> null
+        else -> "Off"
+    }
+
+    private fun usbDebuggingOn(security: SecuritySnapshot) = security.usbDebugging == true || security.usbAdbActive == true
+
+    /** Seen on an Android 17 phone build; an earlier Android 17 emulator build still told the truth. */
+    private const val HIDES_DEVELOPER_STATE = 37
 
     fun wirelessDebugging(security: SecuritySnapshot): String? =
         security.wirelessDebugging?.let { if (it) "On" else "Off" }
@@ -101,7 +123,7 @@ object SecurityCard {
                     }
                 },
                 group("Integrity indicators") {
-                    row("Developer options") { developerOptions(security) }
+                    row("Developer options") { developerOptions(security, build.apiLevel) }
                     row("USB debugging") { usbDebugging(security) }
                     if (build.apiLevel >= Api.R) row("Wireless debugging") { wirelessDebugging(security) }
                     row("Build signing") {

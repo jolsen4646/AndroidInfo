@@ -34,6 +34,12 @@ data class SecuritySnapshot(
     val verifiedBootState: String?,
     val bootloaderLocked: String?,
     val selinuxMode: String?,
+    /**
+     * Whether the USB configuration includes ADB, from a system property. Some Android 17 builds
+     * tell apps that developer options and USB debugging are off whatever their real state, so
+     * this is the evidence that survives. Null where the property cannot be read.
+     */
+    val usbAdbActive: Boolean? = null,
 )
 
 object SecurityReader {
@@ -62,10 +68,15 @@ object SecurityReader {
         verifiedBootState = verifiedBootState,
         bootloaderLocked = bootloaderLocked,
         selinuxMode = selinuxMode,
+        usbAdbActive = usbConfig()?.split(',')?.contains("adb"),
     )
 
     private fun globalFlag(context: Context, name: String): Boolean? =
         guarded { Settings.Global.getInt(context.contentResolver, name, 0) }?.let { it != 0 } // Unset means off.
+
+    /** The active USB functions, e.g. "mtp,adb"; the persisted setting where the live one is not readable. */
+    private fun usbConfig(): String? =
+        (run("getprop", "sys.usb.config") ?: run("getprop", "persist.sys.usb.config"))?.takeIf { " " !in it && it.length <= 64 }
 
     private fun readWidevine(): WidevineSnapshot? {
         if (guarded { MediaDrm.isCryptoSchemeSupported(WIDEVINE) } != true) return null

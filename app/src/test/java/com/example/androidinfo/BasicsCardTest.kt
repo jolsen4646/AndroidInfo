@@ -1,6 +1,7 @@
 package com.example.androidinfo
 
 import com.example.androidinfo.data.UNAVAILABLE
+import com.example.androidinfo.data.cards.SecurityCard
 import com.example.androidinfo.data.cards.BasicsCard
 import com.example.androidinfo.data.readers.BatterySnapshot
 import com.example.androidinfo.data.readers.CpuSnapshot
@@ -133,7 +134,7 @@ class BasicsCardTest {
 
     @Test
     fun developerOptionsStateIsShown() {
-        assertEquals("Off", rows().getValue("Developer options").value)
+        assertEquals("Off, or hidden by Android", rows().getValue("Developer options").value)
         assertEquals("On", rows(security = security(developerOptions = true)).getValue("Developer options").value)
         assertEquals(UNAVAILABLE, rows(security = security(developerOptions = null)).getValue("Developer options").value)
         assertEquals(UNAVAILABLE, rows(security = null).getValue("Developer options").value)
@@ -147,5 +148,25 @@ class BasicsCardTest {
         assertEquals("On", on.getValue("USB debugging").value)
         assertEquals("On", on.getValue("Wireless debugging").value)
         assertEquals(UNAVAILABLE, rows(security = security(wireless = null)).getValue("Wireless debugging").value)
+    }
+
+    /** Some Android 17 builds tell apps these two settings are off whatever their real state. */
+    @Test
+    fun hiddenDeveloperStateIsReadFromOtherEvidence() {
+        fun snapshot(usbAdb: Boolean?, wireless: Boolean? = false) =
+            SecuritySnapshot(true, false, false, wireless, null, false, null, null, null, usbAdbActive = usbAdb)
+
+        val usbOn = snapshot(usbAdb = true)
+        assertEquals("On", SecurityCard.usbDebugging(usbOn))
+        assertEquals("On (debugging is on)", SecurityCard.developerOptions(usbOn, 37))
+
+        val wirelessOn = snapshot(usbAdb = false, wireless = true)
+        assertEquals("Off", SecurityCard.usbDebugging(wirelessOn))
+        assertEquals("On (debugging is on)", SecurityCard.developerOptions(wirelessOn, 37))
+
+        val nothing = snapshot(usbAdb = false)
+        assertEquals("Off", SecurityCard.usbDebugging(nothing))
+        assertEquals("Off, or hidden by Android", SecurityCard.developerOptions(nothing, 37))
+        assertEquals("Off", SecurityCard.developerOptions(nothing, 35))
     }
 }
