@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.androidinfo.R
+import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.PermissionGroup
@@ -60,6 +61,7 @@ private val EXPANDED_BY_DEFAULT = listOf("basics")
 private const val NO_DIALOG_MS = 400L
 
 private fun openAppSettings(context: Context) {
+    AppLog.info("Opening this app's page in Settings")
     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
@@ -95,6 +97,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
         val permissions = viewModel.permissionsFor(groups)
         if (permissions.isEmpty()) return viewModel.refresh()
         pendingGroups = groups.map { it.name }
+        AppLog.info("Permission request: ${groups.joinToString { it.name }}")
         requestedAt = SystemClock.elapsedRealtime()
         permissionLauncher.launch(permissions)
     }

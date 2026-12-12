@@ -5,6 +5,7 @@ import android.content.Context
 import android.media.MediaDrm
 import android.os.Build
 import android.provider.Settings
+import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.guarded
 import java.io.File
 import java.util.UUID
@@ -55,7 +56,18 @@ object SecurityReader {
         run("getenforce")?.takeIf { it in setOf("Enforcing", "Permissive", "Disabled") }
     }
 
-    fun read(context: Context): SecuritySnapshot = SecuritySnapshot(
+    fun read(context: Context): SecuritySnapshot = snapshot(context).also { security ->
+        // Seen on a Pixel 10: the build answers "off" to apps whatever the real setting.
+        if (security.usbDebugging == false && security.usbAdbActive == true) {
+            AppLog.once(
+                "usb-debugging-hidden", AppLog.Level.WARN,
+                "Settings report USB debugging off but the USB configuration includes adb: " +
+                    "this Android build hides the setting from apps",
+            )
+        }
+    }
+
+    private fun snapshot(context: Context): SecuritySnapshot = SecuritySnapshot(
         deviceSecure = guarded {
             (context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure
         },

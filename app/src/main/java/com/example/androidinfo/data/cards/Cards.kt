@@ -1,5 +1,6 @@
 package com.example.androidinfo.data.cards
 
+import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.DeviceReadings
 import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoAction
@@ -98,6 +99,7 @@ object Cards {
     private inline fun safely(id: String, title: String, section: () -> InfoSection): InfoSection = try {
         section()
     } catch (t: Throwable) {
+        AppLog.once("card|$id|${t.javaClass.name}", AppLog.Level.ERROR, "Card '$id' could not be built", t)
         errorSection(id, title, "${t.javaClass.simpleName}: ${t.message}")
     }
 

@@ -2,6 +2,7 @@ package com.example.androidinfo.data.readers
 
 import android.content.Context
 import android.os.SystemClock
+import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.LiveReadings
 import com.example.androidinfo.data.StaticReadings
 
@@ -61,6 +62,7 @@ object Readers {
             block()
         } catch (t: Throwable) {
             errors[name] = "${t.javaClass.simpleName}: ${t.message}"
+            AppLog.once("reader|$name|${t.javaClass.name}", AppLog.Level.WARN, "Reader '$name' failed; its card shows an error", t)
             null
         }
     }

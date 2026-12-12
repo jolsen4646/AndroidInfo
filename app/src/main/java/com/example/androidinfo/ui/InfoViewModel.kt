@@ -14,6 +14,7 @@ import android.net.Network
 import android.net.NetworkRequest
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.androidinfo.data.DeviceReadings
@@ -23,6 +24,7 @@ import com.example.androidinfo.data.StaticReadings
 import com.example.androidinfo.data.cards.Cards
 import com.example.androidinfo.data.guarded
 import com.example.androidinfo.data.readers.BuildInfo
+import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.readers.PermissionReader
 import com.example.androidinfo.data.readers.Readers
@@ -130,7 +132,10 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch(Dispatchers.IO) {
             for (request in reloadRequests) {
-                staticReadings.value = Readers.static(context)
+                val started = SystemClock.elapsedRealtime()
+                val readings = Readers.static(context)
+                staticReadings.value = readings
+                AppLog.debug("Static readings taken in ${SystemClock.elapsedRealtime() - started} ms; failed readers: ${readings.errors.keys}")
                 delay(RELOAD_DEBOUNCE_MS) // Display events arrive in bursts (e.g. on rotation).
             }
         }
@@ -161,6 +166,9 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
      * Android refused without showing anything, so only Settings can allow them now.
      */
     fun onPermissionResult(groups: Collection<PermissionGroup>, noDialog: Boolean) {
+        // Group names and outcomes only; never what a permission unlocked.
+        val outcome = groups.joinToString { "${it.name}=${if (PermissionReader.granted(context, it)) "granted" else "refused"}" }
+        AppLog.info("Permission result: $outcome" + if (noDialog) " (Android showed no dialog: marked blocked)" else "")
         for (group in groups) {
             when {
                 noDialog -> PermissionReader.setBlocked(context, group, true)

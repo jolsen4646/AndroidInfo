@@ -9,13 +9,15 @@ import java.io.File
 object SysFs {
     fun readTextOrNull(path: String): String? = try {
         File(path).readText().trim().ifEmpty { null }
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
+        AppLog.swallowed(t, path)
         null
     }
 
     fun readLinesOrNull(path: String): List<String>? = try {
         File(path).readLines()
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
+        AppLog.swallowed(t, path)
         null
     }
 
@@ -23,7 +25,8 @@ object SysFs {
 
     fun listOrNull(path: String): List<String>? = try {
         File(path).list()?.toList()
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
+        AppLog.swallowed(t, path)
         null
     }
 }

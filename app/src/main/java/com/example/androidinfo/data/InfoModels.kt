@@ -89,7 +89,8 @@ inline fun group(title: String? = null, build: GroupBuilder.() -> Unit): InfoGro
 /** Runs [block], returning null on any failure (SecurityException, missing hidden API, ...). */
 fun <T> guarded(block: () -> T?): T? = try {
     block()
-} catch (_: Throwable) {
+} catch (t: Throwable) {
+    AppLog.swallowed(t)
     null
 }
 

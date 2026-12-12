@@ -99,6 +99,26 @@ screen area, the marker is pinned to the nearest edge and the caption says so.
 Debug builds add a **Preview antenna locator** row with a sample position on devices that report no
 antenna, so the overlay can be tried on an emulator. Release builds never show it.
 
+## Diagnostics
+
+The app never crashes on a reading the device refuses; it shows "Unavailable" or an explanation
+instead. To see why, read its log:
+
+```
+adb logcat -s AndroidInfo
+```
+
+| Level | What it records |
+|---|---|
+| Error | A card could not be built (a bug in this app), with stack trace |
+| Warning | A whole reader failed; an unexpected exception inside a single reading; two sources that disagree (for example settings saying USB debugging is off while the USB configuration includes `adb`) |
+| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared (size only) |
+| Debug | Readings the device refused, as expected on many devices (no permission, no such file), and how long each refresh took. Debug builds only |
+
+Each distinct failure is logged once per run, with the code location or file path and the exception.
+**Values read from the device are never logged**: no position, numbers, names, addresses or
+identifiers. The logger is `data/AppLog.kt`; `guarded { }` and `SysFs` report to it automatically.
+
 ## What Android does not expose
 
 Some details are unavailable to an ordinary app on any Android version. Where a value might be readable on some devices, the app says so rather than

@@ -2,6 +2,7 @@ package com.example.androidinfo.ui
 
 import android.content.Context
 import android.content.Intent
+import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
@@ -58,11 +59,13 @@ object ReportExporter {
         val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
             .apply { timeZone = TimeZone.getTimeZone("UTC") }
             .format(Date())
+        val json = toJson(sections, now)
+        AppLog.info("Report shared: ${sections.size} cards, ${json.length} characters")
         // Sent as text so that it can go to any app (mail, chat, notes); the text itself is JSON.
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, title(sections))
-            .putExtra(Intent.EXTRA_TEXT, toJson(sections, now))
+            .putExtra(Intent.EXTRA_TEXT, json)
         context.startActivity(Intent.createChooser(send, "Share device report"))
     }
 

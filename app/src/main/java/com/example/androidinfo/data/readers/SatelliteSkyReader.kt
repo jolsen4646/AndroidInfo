@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
+import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.guarded
 
 /** One satellite. [constellation] is a `GnssStatus.CONSTELLATION_*` value; [signalDbHz] its carrier-to-noise density. */
@@ -93,10 +94,12 @@ object SatelliteSkyReader {
             if (!started) return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) guarded { registerStatus(manager) }
             listening = true
+            AppLog.info("GPS listening started (Location card open)")
         } else {
             guarded { manager.removeUpdates(locationListener) }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) guarded { unregisterStatus(manager) }
             listening = false
+            AppLog.info("GPS listening stopped")
             satellites = null
             position = null
         }
