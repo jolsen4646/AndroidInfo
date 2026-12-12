@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.AndroidInfo" parent="android:Theme.Material.NoActionBar" />
+</resources>
