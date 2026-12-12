@@ -2,32 +2,95 @@ package com.example.androidinfo.ui
 
 import android.content.Context
 import android.content.Intent
+import com.example.androidinfo.data.InfoAction
+import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
+/**
+ * The shared report: every card as JSON. The format is documented in docs/REPORT_FORMAT.md and
+ * pinned by ReportFormatTest; change all three together, and raise [FORMAT_VERSION] when a
+ * consumer written for the old shape would break.
+ */
 object ReportExporter {
-    fun toText(sections: List<InfoSection>): String = buildString {
-        appendLine(title(sections))
-        for (section in sections) {
-            appendLine()
-            appendLine("== ${section.title} ==")
-            for (group in section.groups) {
-                group.title?.let { appendLine("[$it]") }
-                for (item in group.items) {
-                    if (item.action != null) continue // Buttons, not data.
-                    val label = item.label.replace('\n', ' ')
-                    val value = item.value.replace("\n", "; ")
-                    appendLine(if (value.isEmpty()) label else "$label: $value")
+    const val FORMAT = "androidinfo-report"
+    const val FORMAT_VERSION = 1
+
+    /** [generatedAt] is an ISO-8601 UTC time, e.g. 2026-12-12T20:25:03Z. */
+    fun toJson(sections: List<InfoSection>, generatedAt: String): String = buildString {
+        append("{\n")
+        append("  \"format\": ${quote(FORMAT)},\n")
+        append("  \"formatVersion\": $FORMAT_VERSION,\n")
+        append("  \"title\": ${quote(title(sections))},\n")
+        append("  \"generatedAt\": ${quote(generatedAt)},\n")
+        append("  \"cards\": [")
+        sections.forEachIndexed { cardIndex, section ->
+            append(if (cardIndex == 0) "\n" else ",\n")
+            append("    {\n")
+            append("      \"id\": ${quote(section.id)},\n")
+            append("      \"title\": ${quote(section.title)},\n")
+            append("      \"groups\": [")
+            section.groups.forEachIndexed { groupIndex, group ->
+                append(if (groupIndex == 0) "\n" else ",\n")
+                append("        {\n")
+                append("          \"title\": ${group.title?.let(::quote) ?: "null"},\n")
+                append("          \"rows\": [")
+                // Button rows ("Show antenna location") are not data and are left out.
+                val rows = group.items.filter { it.action == null || it.action is InfoAction.RequestPermission }
+                rows.forEachIndexed { rowIndex, item ->
+                    append(if (rowIndex == 0) "\n" else ",\n")
+                    append("            ").append(row(item))
                 }
+                append(if (rows.isEmpty()) "]\n" else "\n          ]\n")
+                append("        }")
             }
+            append(if (section.groups.isEmpty()) "]\n" else "\n      ]\n")
+            append("    }")
         }
+        append(if (sections.isEmpty()) "]\n" else "\n  ]\n")
+        append("}\n")
     }
 
     fun share(context: Context, sections: List<InfoSection>) {
+        val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date())
+        // Sent as text so that it can go to any app (mail, chat, notes); the text itself is JSON.
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, title(sections))
-            .putExtra(Intent.EXTRA_TEXT, toText(sections))
+            .putExtra(Intent.EXTRA_TEXT, toJson(sections, now))
         context.startActivity(Intent.createChooser(send, "Share device report"))
+    }
+
+    /** One row, on one line. A row still waiting for a permission has no value and says which one. */
+    private fun row(item: InfoItem): String = buildString {
+        val waitingFor = (item.action as? InfoAction.RequestPermission)?.group
+        append("{\"label\": ").append(quote(item.label))
+        append(", \"value\": ").append(if (waitingFor == null) quote(item.value) else "null")
+        waitingFor?.let { append(", \"needsPermission\": ").append(quote(it.key)) }
+        item.fraction?.takeIf { waitingFor == null }?.let { append(", \"fraction\": ").append(String.format(Locale.US, "%.3f", it)) }
+        append("}")
+    }
+
+    /** A JSON string literal. */
+    private fun quote(text: String): String = buildString(text.length + 2) {
+        append('"')
+        for (c in text) {
+            when {
+                c == '"' -> append("\\\"")
+                c == '\\' -> append("\\\\")
+                c == '\n' -> append("\\n")
+                c == '\r' -> append("\\r")
+                c == '\t' -> append("\\t")
+                c < ' ' || c == ' ' || c == ' ' -> append(String.format(Locale.US, "\\u%04x", c.code))
+                else -> append(c)
+            }
+        }
+        append('"')
     }
 
     /** Named after the device as the Basics card shows it, so the two always match. */

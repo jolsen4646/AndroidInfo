@@ -1,102 +1,147 @@
 # Shared report format
 
-The share button in the top bar sends the whole report as one block of plain text
-(`Intent.ACTION_SEND`, MIME type `text/plain`). The text is in `EXTRA_TEXT`; its first line is
-repeated in `EXTRA_SUBJECT`. It is produced by `ReportExporter.toText` in
-`app/src/main/java/com/example/androidinfo/ui/ReportExporter.kt`, and `ReportFormatTest` fails if
-the code stops matching this page.
+The share button in the top bar sends the whole report as one JSON document. It is produced by
+`ReportExporter.toJson` in `app/src/main/java/com/example/androidinfo/ui/ReportExporter.kt`, and
+`ReportFormatTest` fails if the code stops matching this page.
 
-The format is meant to be read by people first. It is regular enough to parse, with the limits
-listed under [What a parser should not assume](#what-a-parser-should-not-assume).
+## How it arrives
+
+An `Intent.ACTION_SEND` with:
+
+| Extra | Content |
+|---|---|
+| `EXTRA_TEXT` | The JSON document, UTF-8 text. |
+| `EXTRA_SUBJECT` | The report title, the same string as `title` inside the document. |
+
+The MIME type is `text/plain`, not `application/json`, so that the report can be sent to any app
+that accepts text (mail, chat, notes). The text itself is always valid JSON.
 
 ## Example
 
+```json
+{
+  "format": "androidinfo-report",
+  "formatVersion": 1,
+  "title": "AndroidInfo report: Google Pixel 10",
+  "generatedAt": "2026-12-12T20:25:03Z",
+  "cards": [
+    {
+      "id": "basics",
+      "title": "Basics",
+      "groups": [
+        {
+          "title": null,
+          "rows": [
+            {"label": "Device", "value": "Google Pixel 10"},
+            {"label": "Android version", "value": "17"},
+            {"label": "Battery", "value": "82% · Charging", "fraction": 0.820}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "title": "Network",
+      "groups": [
+        {
+          "title": "Wi-Fi link",
+          "rows": [
+            {"label": "Network name", "value": null, "needsPermission": "location"},
+            {"label": "Band", "value": "5 GHz (5300 MHz)"}
+          ]
+        },
+        {
+          "title": "Addresses",
+          "rows": [
+            {"label": "IP addresses", "value": "2001:db8::1/64\n192.0.2.1/24"}
+          ]
+        }
+      ]
+    }
+  ]
+}
 ```
-AndroidInfo report: Google Pixel 10
 
-== Basics ==
-Device: Google Pixel 10
-Android version: 17
-API level: 37
+## Fields
 
-== Location ==
-GPS / GNSS receiver: Yes
-Location switched on: Yes
-[Satellites]
-In view: 6
-Used in fix: 0
-[GNSS hardware]
-Chip: Android Studio Emulator GPS
-Hardware year: 2023
+### Document
 
-== Network ==
-[Addresses]
-Interface: wlan0
-IP addresses: 2001:db8::1/64; 192.0.2.1/24
-```
-
-## Structure
-
-Lines end with `\n`. The encoding is whatever the receiving app uses for the string (UTF-8 when
-saved to a file by most apps). The text ends with a newline.
-
-| Line | Form | Meaning |
+| Field | Type | Meaning |
 |---|---|---|
-| First line | `AndroidInfo report: <device>` | Title. `<device>` is the Basics card's "Device" value. It is just `AndroidInfo report` if that value is missing. |
-| Blank line | empty | Comes before every card, and nowhere else. |
-| Card | `== <title> ==` | Starts a card. Cards come in the order the app shows them, each exactly once. |
-| Group | `[<title>]` | Starts a group inside the current card. Rows before the first group line belong to an untitled group. |
-| Row | `<label>: <value>` | One value. Split at the **first** `: ` (colon, space). |
-| Row without value | `<label>` | A row whose value is empty. Rare. |
+| `format` | string | Always `"androidinfo-report"`. Use it to recognise the document. |
+| `formatVersion` | integer | `1`. Raised when a change would break a consumer written for the previous shape (a field removed, renamed or given a new meaning). New optional fields do not raise it, so ignore fields you do not know. |
+| `title` | string | `AndroidInfo report: <device>`, where `<device>` is the Basics card's "Device" value; `AndroidInfo report` if that is missing. |
+| `generatedAt` | string | When Share was tapped: ISO-8601, UTC, to the second. |
+| `cards` | array | The cards, in the order the app shows them. All rows are included whether or not a card is expanded on screen. |
 
-All of a card's rows are included whether or not the card is expanded on screen.
+### Card
 
-### Values
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Stable identifier, unique in the document: `basics`, `device`, `os`, `location`, `network`, `cellular`, `bluetooth`, … Prefer it to `title` for lookups. |
+| `title` | string | The heading shown in the app. Some carry a count, e.g. `Sensors (16)`. |
+| `groups` | array | The card's groups, in display order. |
 
-- **Several lines become one.** A value shown on several lines in the app is joined with `; `
-  (semicolon, space). Example: the IP address list above. A line break in a label becomes a space.
+### Group
+
+| Field | Type | Meaning |
+|---|---|---|
+| `title` | string or null | The group heading. `null` for the untitled group at the top of a card. Some carry a count, e.g. `Paired devices (3)`. |
+| `rows` | array | The rows, in display order. May be empty. |
+
+### Row
+
+| Field | Type | Present | Meaning |
+|---|---|---|---|
+| `label` | string | always | The row's label. |
+| `value` | string or null | always | The text the app shows. Lines of a multi-line value are separated by `\n`. `null` only when `needsPermission` is present. |
+| `needsPermission` | string | only on locked rows | The row exists on this device but the user has not allowed the permission it needs: `location`, `phone` or `bluetooth`. A row waiting for *precise* location also says `location`. |
+| `fraction` | number | only on rows with a usage bar | 0 to 1, three decimals: the filled part of the bar (battery level, volume levels, and similar). |
+
+## Values
+
 - **Everything is display text.** Numbers come with their units (`30 Mbps down · 12 Mbps up`,
-  `-50 dBm`, `7.4 GB`), booleans are `Yes` / `No`, switches are `On` / `Off`. There are no raw values.
-- **Missing data is said in words**, never left out or left blank:
+  `-50 dBm`, `7.4 GB`), booleans are `Yes` / `No`, switches are `On` / `Off`. Apart from
+  `fraction` there are no raw numeric values.
+- **Missing data is said in words**, never left blank:
   - `Not exposed by Android` — no public way for an app to read it.
   - `Unavailable` — the read exists but returned nothing or failed on this device.
   - Other explanations in plain words, e.g. `Not reported`, `Not supported`,
     `Reported from Android 7 only`.
-- **A card that could not be read** has a single row: `Error: Unavailable: <reason>`.
+- **A card that could not be read** has one group with one row: label `Error`, value
+  `Unavailable: <reason>`.
+- **The language is English** regardless of the phone's language.
 
-### Rows that are left out
+## Rows that are left out
 
-- **Rows waiting for a permission.** A row that reads "Tap to allow … access" or "Blocked in
-  Settings" in the app is omitted, so the report never contains prompt text. After the user allows
-  the permission the row appears with its value. A consumer can therefore not tell "permission not
-  granted" from "row does not exist on this device"; both look like an absent row.
 - **Button rows**, such as "Show antenna location".
 - **Rows that do not apply to the Android version**, e.g. Wireless debugging before Android 11.
 
-## What a parser should not assume
+Rows waiting for a permission are *not* left out: they appear with `"value": null` and
+`needsPermission`, so a consumer can tell "not allowed" from "does not exist on this device".
 
-- **No format version.** There is no version line. Card titles, group titles, labels and value
-  wording can change between app versions.
+## What a consumer should not assume
+
 - **Labels are not unique within a card.** The same label can appear in two groups (Cellular / SIM
-  has `Country` under both `[SIM]` and `[Registered network]`). Key a row by card + group + label.
-- **Some titles carry a count**, e.g. `== Sensors (16) ==`, `[Paired devices (3)]`.
-- **Some labels are data**, e.g. sensor names, codec names, paired Bluetooth device names. A device
-  the user named with `: ` in it will split in the wrong place.
-- **Live values are a snapshot** of the moment Share was tapped (battery level, CPU frequency,
+  has `Country` under both `SIM` and `Registered network`). Key a row by card `id` + group `title`
+  + `label`.
+- **Labels, group titles and value wording can change** between app versions without a new
+  `formatVersion`; card `id`s and the field names above will not.
+- **Some labels are data**, e.g. sensor names, codec names, paired Bluetooth device names.
+- **Live values are a snapshot** of the moment in `generatedAt` (battery level, CPU frequency,
   memory, satellites).
-- **The language is English** regardless of the phone's language.
 
-A minimal parser:
+Reading a value:
 
-```
-card = group = None
-for line in text.split("\n")[1:]:
-    if line == "":                 continue
-    if line.startswith("== ") and line.endswith(" =="): card, group = line[3:-3], None
-    elif line.startswith("[") and line.endswith("]"):  group = line[1:-1]
-    else:
-        label, sep, value = line.partition(": ")
-        emit(card, group, label, value)      # value is "" for a row without one
+```js
+const report = JSON.parse(text);
+if (report.format !== "androidinfo-report" || report.formatVersion !== 1) throw new Error("unknown report");
+const row = (cardId, groupTitle, label) =>
+  report.cards.find(c => c.id === cardId)
+    ?.groups.find(g => g.title === groupTitle)
+    ?.rows.find(r => r.label === label);
+row("basics", null, "Device")?.value;          // "Google Pixel 10"
+row("network", "Wi-Fi link", "Network name");  // { value: null, needsPermission: "location" } until allowed
 ```
 
 ## Privacy

@@ -44,7 +44,7 @@ Other behaviour:
 - **Units**: storage is shown in decimal units (1 GB = 1,000,000,000 bytes), as drives are sold and as
   Android Settings reports it; memory is shown in binary units (1 GB = 1024³ bytes), as RAM is sold.
 - **Copy**: long-press any row to copy its value.
-- **Share**: the top-bar share button exports the whole report as plain text. The format is
+- **Share**: the top-bar share button exports the whole report as JSON. The format is
   documented in [docs/REPORT_FORMAT.md](docs/REPORT_FORMAT.md) for anyone who wants to read it by program.
 
 ## Permissions: only when you tap
@@ -79,10 +79,11 @@ Granted without asking (install-time permissions): `NFC`, `USE_BIOMETRIC`, `ACCE
 `ACCESS_WIFI_STATE`, `READ_BASIC_PHONE_STATE` (Android 13+: network type), `BLUETOOTH` (Android 11 and
 older).
 
-The app itself sends nothing over the network. The **shared text report** contains whatever the cards
+The app itself sends nothing over the network. The **shared report** (JSON) contains whatever the cards
 show: always the device's IP addresses, DNS servers and SIM carrier, and, for permissions you have
 allowed, your position, Wi-Fi network name, phone number and paired device names. Rows still waiting
-for a permission are left out of it. Read it before passing it on.
+for a permission are listed without a value, marked with the permission they need. Read it before
+passing it on.
 
 ## NFC antenna locator
 
