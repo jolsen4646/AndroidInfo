@@ -6,6 +6,8 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MicrophoneInfo
 import com.example.androidinfo.data.Api
+import com.example.androidinfo.data.InfoAction
+import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
@@ -71,9 +73,15 @@ object AudioCard {
                         item(InfoItem(streamName(volume.stream), "${volume.current} of ${volume.max}", fraction?.coerceIn(0f, 1f)))
                     }
                 },
+                testRows(audio.devices).ifEmpty { null }?.let { InfoGroup("Tests", it) },
             ),
         )
     }
+
+    fun testRows(devices: List<AudioDeviceSnapshot>): List<InfoItem> = listOfNotNull(
+        InfoItem("Speaker test", "Plays a tone on the left, the right or both", action = InfoAction.TestSpeaker)
+            .takeIf { devices.any { it.output } },
+    )
 
     private fun spatial(audio: AudioSnapshot): String? = when (audio.spatialLevel) {
         null -> null
@@ -92,7 +100,8 @@ object AudioCard {
         return InfoItem(deviceType(device.type), details.joinToString("\n"))
     }
 
-    private fun deviceType(type: Int): String = when (type) {
+    /** Shared with the speaker test, so that both name an output alike. */
+    fun deviceType(type: Int): String = when (type) {
         AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Earpiece"
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Speaker"
         AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "Speaker (safe)"

@@ -38,6 +38,11 @@ sealed interface InfoAction {
         override val kind get() = "touch"
     }
 
+    /** Plays a tone on the left, the right or both. */
+    data object TestSpeaker : DeviceTest {
+        override val kind get() = "speaker"
+    }
+
     /** Opens Android's print dialog with a test page. */
     data object PrintTestPage : InfoAction
 

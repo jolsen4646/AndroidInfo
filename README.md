@@ -109,9 +109,10 @@ printer Android shows its own dialog.
   finding faulty pixels, banding and cut-off edges. Tap for the next one.
 - **Touch test** (Displays) turns the squares of a grid green as they are touched, and counts fingers. Edge
   swipes do not count as Back; hold one finger still for 2 seconds to close it.
-
-On a second display, such as a customer display, these need its consent to show content from apps. The buttons
-are then on the main screen. Android itself may explain how to leave full screen the first time.
+  On a second display, such as a customer display, these need its consent to show content from apps. The buttons
+  are then on the main screen. Android itself may explain how to leave full screen the first time.
+- **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
+  set, and names the output Android used.
 
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
   size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys
