@@ -67,7 +67,6 @@ object NfcCard {
         )
     }
 
-    /** Shared with the Basics card. */
     fun testRow(nfc: NfcSnapshot) = InfoItem(
         "Test NFC reader",
         if (nfc.enabled == false) "Switch NFC on first" else "Tap, then hold a card to the device",

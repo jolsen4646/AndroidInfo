@@ -2,12 +2,10 @@ package com.example.androidinfo.data.cards
 
 import com.example.androidinfo.data.Api
 import com.example.androidinfo.data.Formatters
-import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BatterySnapshot
-import com.example.androidinfo.data.readers.BluetoothSnapshot
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.CpuSnapshot
 import com.example.androidinfo.data.readers.DisplaySnapshot
@@ -17,7 +15,6 @@ import com.example.androidinfo.data.readers.NfcSnapshot
 import com.example.androidinfo.data.readers.SecuritySnapshot
 import com.example.androidinfo.data.readers.StorageSnapshot
 import com.example.androidinfo.data.readers.StorageTotals
-import com.example.androidinfo.data.readers.UsbSnapshot
 
 /**
  * The headline facts, shown in the first card.
@@ -36,12 +33,10 @@ object BasicsCard {
         nfc: NfcSnapshot?,
         features: FeaturesSnapshot?,
         security: SecuritySnapshot?,
-        bluetooth: BluetoothSnapshot? = null,
-        usb: UsbSnapshot? = null,
     ): InfoSection = InfoSection(
         id = "basics",
         title = "Basics",
-        groups = listOfNotNull(
+        groups = listOf(
             group {
                 row("Device") { build.deviceName }
                 row("Android version") { build.androidVersion }
@@ -104,9 +99,6 @@ object BasicsCard {
                     row("Wireless debugging") { security?.let(SecurityCard::wirelessDebugging) }
                 }
             },
-            // Only for hardware that is there and ready; the NFC and Printers cards explain the rest.
-            (listOfNotNull(nfc?.takeIf { it.adapterPresent && it.enabled == true }?.let(NfcCard::testRow)) + PrinterCard.testRows(bluetooth, usb))
-                .ifEmpty { null }?.let { InfoGroup("Hardware tests", it) },
         ),
     )
 

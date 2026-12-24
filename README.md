@@ -94,8 +94,8 @@ passing it on.
 
 ## Hardware tests
 
-Tests that show the hardware works, not only that it is declared. They are in the NFC and Printers cards,
-and in Basics when the hardware is ready. Nothing runs until you tap it, and no extra permission is
+Tests that show the hardware works, not only that it is declared. They are in the NFC and Printers cards.
+Nothing runs until you tap it, and no extra permission is
 needed: a Bluetooth printer uses the Bluetooth access the Printers card already asks for, and for a USB
 printer Android shows its own dialog.
 
@@ -187,6 +187,7 @@ guessing:
 On Windows use `gradlew.bat`. The debug APK is written to `app/build/outputs/apk/debug/`.
 
 `./gradlew assembleRelease` produces an unsigned APK; add a signing configuration before distributing it.
+Judge speed with a release build: a debug build scrolls far less smoothly, above all on slower devices.
 
 ## Project layout
 

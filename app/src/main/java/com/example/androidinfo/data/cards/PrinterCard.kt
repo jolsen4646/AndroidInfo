@@ -81,7 +81,7 @@ object PrinterCard {
             ),
         )
 
-    /** Two tests for every receipt printer the app can reach. Shared with the Basics card. */
+    /** Two tests for every receipt printer the app can reach. */
     fun testRows(bluetooth: BluetoothSnapshot?, usb: UsbSnapshot?): List<InfoItem> {
         val paired = bluetooth?.pairedDevices.orEmpty().filter(::isPrinter)
             .mapNotNull { device -> device.address?.let { (device.name?.ifBlank { null } ?: "Unnamed printer") to PrinterTarget.Bluetooth(it) } }
