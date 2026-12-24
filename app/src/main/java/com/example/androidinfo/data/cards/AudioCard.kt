@@ -18,6 +18,9 @@ import com.example.androidinfo.data.yesNo
 /** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
 @SuppressLint("InlinedApi")
 object AudioCard {
+    /** `AudioDeviceInfo.TYPE_ECHO_REFERENCE`, which apps are given but the public SDK does not name. */
+    private const val TYPE_ECHO_REFERENCE = 28
+
     fun section(audio: AudioSnapshot, features: FeaturesSnapshot?, build: BuildInfo): InfoSection {
         val outputs = audio.devices.filter { it.output }
         val inputs = audio.devices.filterNot { it.output }
@@ -119,6 +122,7 @@ object AudioCard {
         AudioDeviceInfo.TYPE_IP -> "Network (IP)"
         AudioDeviceInfo.TYPE_BUS -> "Bus"
         AudioDeviceInfo.TYPE_REMOTE_SUBMIX -> "Remote submix"
+        TYPE_ECHO_REFERENCE -> "Echo reference"
         else -> "Other (type $type)"
     }
 

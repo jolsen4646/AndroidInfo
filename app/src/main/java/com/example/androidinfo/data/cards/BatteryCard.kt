@@ -17,7 +17,9 @@ object BatteryCard {
         id = "battery",
         title = "Battery",
         groups = listOf(
-            group {
+            // Without a battery (a mains-powered terminal) Android still fills in a level, voltage and
+            // so on, but they are placeholders.
+            if (battery.present == false) group { row("Present") { "No" } } else group {
                 val percent = battery.percent
                 if (percent != null) {
                     item(InfoItem("Level", "$percent%", battery.fraction))

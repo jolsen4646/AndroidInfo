@@ -2,6 +2,7 @@ package com.example.androidinfo.data.cards
 
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import com.example.androidinfo.data.Api
 import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.Gates
@@ -31,6 +32,8 @@ object LocationCard {
         nowMs: Long?,
     ): InfoSection {
         val bands = bands(location)
+        val noReceiver = features?.has(PackageManager.FEATURE_LOCATION_GPS) == false &&
+            location.providers.none { it.name == LocationManager.GPS_PROVIDER }
         return InfoSection(
             id = "location",
             title = "Location",
@@ -48,6 +51,8 @@ object LocationCard {
                 group("Satellites") {
                     val satellites = sky?.satellites
                     when {
+                        // Nothing a permission could unlock, so no prompt either.
+                        noReceiver -> row("Satellites in view") { "No GPS receiver" }
                         build.apiLevel < Api.N -> row("Satellites in view") { "Reported from Android 7 only" }
                         !gates.preciseLocation.open || satellites == null -> gatedRow("Satellites in view", gates.preciseLocation) {
                             when {

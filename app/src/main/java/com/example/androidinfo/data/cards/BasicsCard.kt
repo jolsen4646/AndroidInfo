@@ -78,13 +78,14 @@ object BasicsCard {
                 row("Display") {
                     val display = displays?.firstOrNull { it.isDefault } ?: displays?.firstOrNull()
                     display?.let {
-                        "${it.widthPx} × ${it.heightPx} px\n" +
-                            Formatters.physicalSize(it.widthPx, it.heightPx, it.xdpi, it.ydpi)
+                        "${it.widthPx} × ${it.heightPx} px\n" + (DisplayCard.physicalSize(it) ?: "Physical size not known")
                     }
                 }
 
                 val percent = battery?.percent
-                if (percent != null) {
+                if (battery?.present == false) {
+                    row("Battery") { "Not present" }
+                } else if (percent != null) {
                     val status = BatteryCard.statusName(battery.status)
                     item(InfoItem("Battery", listOfNotNull("$percent%", status).joinToString(" · "), battery.fraction))
                 } else {

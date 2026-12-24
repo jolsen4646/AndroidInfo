@@ -189,6 +189,16 @@ class GatedRowsTest {
         assertTrue(value(r, "location", "Position")!!.startsWith("1.00000"))
     }
 
+    /** With no GPS receiver there is nothing for the permission to unlock on that row. */
+    @Test
+    fun satellitesAreNotPromptedForWithoutAReceiver() {
+        for (state in listOf(NOT_GRANTED, GRANTED)) {
+            val r = readings(location = state)
+            val noGps = r.copy(static = r.static.copy(features = FeaturesSnapshot(emptyMap())))
+            assertEquals("No GPS receiver", value(noGps, "location", "Satellites in view"))
+        }
+    }
+
     @Test
     fun aBlockedPermissionSaysSoOnEveryRow() {
         val r = readings(location = BLOCKED, phone = BLOCKED, bluetooth = BLOCKED)

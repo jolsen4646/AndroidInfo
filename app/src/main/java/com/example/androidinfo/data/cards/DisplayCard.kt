@@ -21,9 +21,20 @@ object DisplayCard {
         group("Display ${display.id}: ${display.name}") {
             row("Resolution") { "${display.widthPx} × ${display.heightPx} px" }
             row("Pixel density") { "${display.densityDpi} dpi (${densityBucket(display.densityDpi)})" }
-            row("Exact density") { String.format(Locale.US, "%.1f × %.1f ppi", display.xdpi, display.ydpi) }
+            row("Exact density") {
+                val density = String.format(Locale.US, "%.1f × %.1f ppi", display.xdpi, display.ydpi)
+                when {
+                    display.densityIsNominal -> "Not reported by this display"
+                    display.densityIsImplausible -> "$density (not reliable)"
+                    else -> density
+                }
+            }
             row("Physical size") {
-                Formatters.physicalSize(display.widthPx, display.heightPx, display.xdpi, display.ydpi)
+                physicalSize(display) ?: if (display.densityIsNominal) {
+                    "Not reported by this display"
+                } else {
+                    "Not known: the size the device reports does not fit the screen's shape"
+                }
             }
             row("Density scale") { "${display.densityScale}×" }
             row("Refresh rate") { String.format(Locale.US, "%.1f Hz", display.refreshRate) }
@@ -35,6 +46,11 @@ object DisplayCard {
             display.cutout?.let { row("Cutout") { it } }
             display.roundedCorners?.let { row("Rounded corners") { it } }
         }
+
+    /** Null when the reported density cannot be used. Shared with the summary card, so the two agree. */
+    fun physicalSize(display: DisplaySnapshot): String? =
+        if (display.densityIsNominal || display.densityIsImplausible) null
+        else Formatters.physicalSize(display.widthPx, display.heightPx, display.xdpi, display.ydpi)
 
     private fun densityBucket(dpi: Int): String = when {
         dpi <= DisplayMetrics.DENSITY_LOW -> "ldpi"

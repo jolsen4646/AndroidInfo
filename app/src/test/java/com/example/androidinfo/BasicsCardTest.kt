@@ -3,6 +3,8 @@ package com.example.androidinfo
 import com.example.androidinfo.data.UNAVAILABLE
 import com.example.androidinfo.data.cards.SecurityCard
 import com.example.androidinfo.data.cards.BasicsCard
+import com.example.androidinfo.data.cards.BatteryCard
+import com.example.androidinfo.data.cards.DisplayCard
 import com.example.androidinfo.data.readers.BatterySnapshot
 import com.example.androidinfo.data.readers.CpuSnapshot
 import com.example.androidinfo.data.readers.BuildInfo
@@ -56,6 +58,7 @@ class BasicsCardTest {
     private fun rows(
         storage: StorageSnapshot? = storage(),
         displays: List<DisplaySnapshot>? = listOf(display),
+        battery: BatterySnapshot? = this.battery,
         nfc: NfcSnapshot? = nfc(),
         features: FeaturesSnapshot? = FeaturesSnapshot(mapOf("android.hardware.nfc" to 0)),
         security: SecuritySnapshot? = security(),
@@ -103,6 +106,35 @@ class BasicsCardTest {
     fun displayRow_usesTheBuiltInScreenEvenWhenListedSecond() {
         val rows = rows(displays = listOf(external, display))
         assertEquals(true, rows.getValue("Display").value.startsWith("1080 × 2400 px"))
+    }
+
+    /** Mains-powered terminals report no battery, yet Android fills in a level of 50%. */
+    @Test
+    fun missingBattery_showsNoPlaceholderValues() {
+        val none = BatterySnapshot(50, 100, false, 1, 0, 1, 0, 0, "", null, null, false, null)
+        val row = rows(battery = none).getValue("Battery")
+        assertEquals("Not present", row.value)
+        assertNull(row.fraction)
+
+        val card = BatteryCard.section(none, null, build())
+        assertEquals(listOf("Present" to "No"), card.groups.first().items.map { it.label to it.value })
+    }
+
+    @Test
+    fun displaySize_isNotGuessedFromUnusableDensities() {
+        fun size(display: DisplaySnapshot) =
+            DisplayCard.section(listOf(display)).groups.single().items.first { it.label == "Physical size" }.value
+
+        // A USB customer screen: a virtual display whose xdpi/ydpi are only its nominal density.
+        val virtual = display.copy(id = 2, widthPx = 1280, heightPx = 800, densityDpi = 160, xdpi = 160f, ydpi = 160f)
+        assertEquals("Not reported by this display", size(virtual))
+        // The same figures on the built-in screen are taken at face value.
+        assertEquals("203.2 × 127.0 mm (9.43\" diagonal)", size(virtual.copy(id = 0)))
+
+        // A panel declared as 53 × 87 mm for 720 × 1600 pixels.
+        val wrong = display.copy(widthPx = 720, heightPx = 1600, xdpi = 345.056f, ydpi = 467.126f)
+        assertEquals(true, size(wrong).startsWith("Not known"))
+        assertEquals("720 × 1600 px\nPhysical size not known", rows(displays = listOf(wrong)).getValue("Display").value)
     }
 
     @Test

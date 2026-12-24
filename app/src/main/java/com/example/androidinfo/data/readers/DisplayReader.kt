@@ -36,6 +36,21 @@ data class DisplaySnapshot(
 ) {
     /** The built-in screen. */
     val isDefault: Boolean get() = id == Display.DEFAULT_DISPLAY
+
+    /**
+     * A second screen driven by an app (such as a USB customer display) is a virtual display:
+     * Android copies its nominal density into xdpi/ydpi, which says nothing about its real size.
+     */
+    val densityIsNominal: Boolean
+        get() = !isDefault && xdpi == densityDpi.toFloat() && ydpi == densityDpi.toFloat()
+
+    /** Pixels are square, so clearly different densities mean the device declares a wrong panel size. */
+    val densityIsImplausible: Boolean
+        get() = xdpi > 0 && ydpi > 0 && maxOf(xdpi, ydpi) / minOf(xdpi, ydpi) > MAX_DENSITY_RATIO
+
+    private companion object {
+        const val MAX_DENSITY_RATIO = 1.15f
+    }
 }
 
 object DisplayReader {
