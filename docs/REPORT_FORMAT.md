@@ -112,8 +112,10 @@ that accepts text (mail, chat, notes). The text itself is always valid JSON.
   `Unavailable: <reason>`.
 - **The language is English** regardless of the phone's language.
 
-## Rows that are left out
+## What is left out
 
+- **The Barcode scanner card** (`scanner`), on devices whose feature list names no scanner. It is the
+  only card that can be missing.
 - **Button rows**, such as "Show antenna location".
 - **Rows that do not apply to the Android version**, e.g. Wireless debugging before Android 11.
 

@@ -1,6 +1,8 @@
 package com.example.androidinfo
 
 import com.example.androidinfo.data.Names
+import com.example.androidinfo.data.cards.ScannerCard
+import com.example.androidinfo.data.readers.FeaturesSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -62,6 +64,26 @@ class NamesTest {
     @Test
     fun bluetoothStylusIsNamedOnce() {
         assertEquals(listOf("Bluetooth stylus"), Names.inputKinds(0xc002))
+    }
+
+    @Test
+    fun barcodeScannersAreFoundWhoeverDeclaresThem() {
+        for ([feature, model] in listOf(
+            "sunmi.hardware.scanner.zebra.se4710" to "Zebra SE4710",
+            "com.acme.barcode.honeywell_n6703" to "Honeywell N6703",
+        )) {
+            assertEquals(listOf(model to feature), Names.barcodeScanners(listOf(feature)))
+        }
+    }
+
+    @Test
+    fun otherFeaturesAreNotTakenForBarcodeScanners() {
+        val others = listOf(
+            "sunmi.hardware.key.scanner", "android.hardware.fingerprint", "com.acme.fingerprint.scanner.v2",
+            "android.hardware.camera", "android.hardware.nfc",
+        )
+        assertEquals(emptyList<Pair<String, String>>(), Names.barcodeScanners(others))
+        assertNull(ScannerCard.section(FeaturesSnapshot(others.associateWith { 0 })))
     }
 
     @Test

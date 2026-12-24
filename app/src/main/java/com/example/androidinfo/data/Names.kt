@@ -97,6 +97,24 @@ object Names {
         return if ("Bluetooth stylus" in kinds) kinds - "Stylus" else kinds
     }
 
+    private val barcodeFeature = Regex("""(?:^|\.)(?:barcode|scanner)\.(.+)$""", RegexOption.IGNORE_CASE)
+    private val otherScanner = Regex("finger|face|iris|wifi|bluetooth|document", RegexOption.IGNORE_CASE)
+
+    /**
+     * Built-in barcode scanners, from the names of the declared system features. Android has no
+     * standard feature or API for them, so this looks for any manufacturer's feature naming a
+     * scanner and its model: "vendor.hardware.scanner.zebra.se4710" gives "Zebra SE4710".
+     * Returns model to feature name.
+     */
+    fun barcodeScanners(features: Collection<String>): List<Pair<String, String>> =
+        features.filterNot { otherScanner.containsMatchIn(it) }.mapNotNull { feature ->
+            val model = barcodeFeature.find(feature)?.groupValues?.get(1) ?: return@mapNotNull null
+            val name = model.split('.', '_').filter { it.isNotEmpty() }.joinToString(" ") { word ->
+                if (word.any(Char::isDigit)) word.uppercase() else word.replaceFirstChar(Char::uppercaseChar)
+            }
+            name to feature
+        }
+
     /**
      * Whole months from a security patch date ("2026-11-05") to [nowMs]; null if the date
      * cannot be parsed or lies in the future.

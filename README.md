@@ -24,7 +24,8 @@ other card to open it.
 | Cameras | Per camera: facing, resolution, sensor size, focal length, aperture, ISO, flash, stabilisation, autofocus, capabilities |
 | Audio | Output and input devices, microphones, native sample rate and buffer size, low-latency and pro-audio support, spatial audio, volume levels |
 | Media codecs | Every video and audio decoder and encoder: format, hardware or software, maximum resolution and frame rate or channels and sample rate |
-| Input and haptics | Touchscreen and multi-touch level, every input device (touchscreen, stylus, keyboard, mouse, gamepad), vibrator capabilities |
+| Input and haptics | Touchscreen and multi-touch level, every input device (touchscreen, stylus, keyboard, mouse, gamepad), built-in barcode scanner, vibrator capabilities |
+| Barcode scanner | Model of the built-in scanner. Shown only where the device's own feature list names one, since Android has no standard way to report it |
 | Biometrics | Fingerprint, face and iris hardware, enrolment status, strength class |
 | NFC | Presence, state, card-emulation support, antenna positions and an on-screen antenna locator |
 | Location | Location switch, GNSS chip model and year, frequency bands and dual-frequency support, GNSS capabilities, location providers; with permission: position and satellites |

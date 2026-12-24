@@ -19,6 +19,7 @@ import java.util.Locale
 object InputCard {
     fun section(input: InputSnapshot, features: FeaturesSnapshot?, build: BuildInfo): InfoSection {
         val vibrator = input.vibrator
+        val scanners = Names.barcodeScanners(features?.sortedNames.orEmpty())
         return InfoSection(
             id = "input",
             title = "Input and haptics",
@@ -30,8 +31,8 @@ object InputCard {
                         yesNo(input.devices.any { "Stylus" in Names.inputKinds(it.sources) || "Bluetooth stylus" in Names.inputKinds(it.sources) })
                     }
                 },
-                group("Input devices (${input.devices.size})") {
-                    if (input.devices.isEmpty()) row("Input devices") { "None reported" }
+                group("Input devices (${input.devices.size + scanners.size})") {
+                    if (input.devices.isEmpty() && scanners.isEmpty()) row("Input devices") { "None reported" }
                     for (device in input.devices) {
                         val details = listOfNotNull(
                             Names.inputKinds(device.sources).joinToString(", ").ifEmpty { "Buttons" },
@@ -46,6 +47,7 @@ object InputCard {
                         )
                         item(InfoItem(device.name, details.joinToString("\n")))
                     }
+                    for ([model, _] in scanners) item(InfoItem(model, "Barcode scanner"))
                 },
                 group("Vibration") {
                     row("Vibrator") { vibrator?.present?.let(::yesNo) }

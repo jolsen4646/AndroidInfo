@@ -29,7 +29,7 @@ object Cards {
         val live = r.live
         val static = r.static
         val gates = Gates(static.permissions)
-        return listOf(
+        return listOfNotNull(
             safely("basics", "Basics") {
                 BasicsCard.section(
                     build, live.cpu, live.memory, live.storage, live.battery, static.displays, static.nfc,
@@ -55,6 +55,7 @@ object Cards {
             card(r, "audio", "Audio", static.audio) { AudioCard.section(it, static.features, build) },
             card(r, "codecs", "Media codecs", static.codecs) { CodecCard.section(it) },
             card(r, "input", "Input and haptics", static.input) { InputCard.section(it, static.features, build) },
+            ScannerCard.section(static.features),
             card(r, "biometrics", "Biometrics", static.biometrics) {
                 BiometricCard.section(it, static.security, static.features, build)
             },
