@@ -34,6 +34,10 @@ sealed interface InfoAction {
         override val kind get() = "patterns"
     }
 
+    data class TestTouch(val displayId: Int) : DeviceTest {
+        override val kind get() = "touch"
+    }
+
     /** Opens Android's print dialog with a test page. */
     data object PrintTestPage : InfoAction
 

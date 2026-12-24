@@ -107,6 +107,8 @@ printer Android shows its own dialog.
   picture of what was there. It stays until any screen is touched.
 - **Test patterns** (Displays) fills one display with plain colours, gradients, a grid and one-pixel lines, for
   finding faulty pixels, banding and cut-off edges. Tap for the next one.
+- **Touch test** (Displays) turns the squares of a grid green as they are touched, and counts fingers. Edge
+  swipes do not count as Back; hold one finger still for 2 seconds to close it.
 
 On a second display, such as a customer display, these need its consent to show content from apps. The buttons
 are then on the main screen. Android itself may explain how to leave full screen the first time.

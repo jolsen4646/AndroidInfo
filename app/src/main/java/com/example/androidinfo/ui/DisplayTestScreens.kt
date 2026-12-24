@@ -38,6 +38,7 @@ import com.example.androidinfo.tests.IdentifyView
 import com.example.androidinfo.tests.PatternView
 import com.example.androidinfo.tests.SecondScreen
 import com.example.androidinfo.tests.TestPattern
+import com.example.androidinfo.tests.TouchView
 import com.example.androidinfo.tests.hideSystemBars
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -114,6 +115,29 @@ fun PatternTest(displayId: Int, onClose: () -> Unit) {
             onNext = ::next,
             make = { PatternView(it, ::next) },
             update = { it.pattern = pattern },
+        )
+    }
+}
+
+@Composable
+fun TouchTest(displayId: Int, onClose: () -> Unit) {
+    val activity = LocalActivity.current ?: return
+    if (displayId == activity.displayId()) {
+        BackHandler(onBack = onClose)
+        HideSystemBars(activity)
+        AndroidView(factory = { TouchView(it, "Touch every square", onChange = {}, onHold = onClose) }, modifier = Modifier.fillMaxSize())
+    } else {
+        var summary by remember { mutableStateOf("") }
+        SecondScreenTest(
+            activity,
+            displayId,
+            title = "Touch test",
+            text = "Touch every square on the other display.\n\n$summary\n\n" +
+                "If nothing happens there, it has no touch, or does not pass it on to apps.",
+            onClose = onClose,
+            onNext = null,
+            make = { TouchView(it, "Touch every square", onChange = { text -> summary = text }, onHold = onClose) },
+            update = {},
         )
     }
 }

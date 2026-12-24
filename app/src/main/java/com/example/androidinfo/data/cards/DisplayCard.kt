@@ -52,6 +52,12 @@ object DisplayCard {
             display.cutout?.let { row("Cutout") { it } }
             display.roundedCorners?.let { row("Rounded corners") { it } }
             item(InfoItem("Test patterns", "Colours, gradients, grid and fine lines", action = InfoAction.TestPatterns(display.id)))
+            // Android does not say whether a second display has touch.
+            if (!display.isDefault) {
+                item(InfoItem("Touch test", "If this display has touch", action = InfoAction.TestTouch(display.id)))
+            } else if (features?.has(PackageManager.FEATURE_TOUCHSCREEN) != false) {
+                item(InfoItem("Touch test", "Finds places that do not respond", action = InfoAction.TestTouch(display.id)))
+            }
         }
 
     /** Null when the reported density cannot be used. Shared with the summary card, so the two agree. */

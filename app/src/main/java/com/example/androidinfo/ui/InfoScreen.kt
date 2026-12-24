@@ -222,6 +222,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
             null -> Unit
             InfoAction.IdentifyDisplays -> IdentifyDisplays(onClose = viewModel::closeDeviceTest)
             is InfoAction.TestPatterns -> PatternTest(test.displayId, onClose = viewModel::closeDeviceTest)
+            is InfoAction.TestTouch -> TouchTest(test.displayId, onClose = viewModel::closeDeviceTest)
         }
 
         antennaOverlay?.let { data ->
