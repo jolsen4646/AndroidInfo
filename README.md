@@ -53,6 +53,8 @@ Other behaviour:
 - **Copy**: long-press any row to copy its value.
 - **Share**: the top-bar share button exports the whole report as JSON. The format is
   documented in [docs/REPORT_FORMAT.md](docs/REPORT_FORMAT.md) for anyone who wants to read it by program.
+- **Save**: the button to the right of Share saves the same JSON as a file. On Android 10 and newer it goes
+  straight to the **Download** folder; on older versions Android asks where to put it. Neither needs a permission.
 
 ## Permissions: only when you tap
 
@@ -86,11 +88,12 @@ Granted without asking (install-time permissions): `NFC`, `USE_BIOMETRIC`, `ACCE
 `ACCESS_WIFI_STATE`, `READ_BASIC_PHONE_STATE` (Android 13+: network type), `BLUETOOTH` (Android 11 and
 older).
 
-The app itself sends nothing over the network. The **shared report** (JSON) contains whatever the cards
+The app itself sends nothing over the network. The **shared or saved report** (JSON) contains whatever the cards
 show: always the device's IP addresses, DNS servers, SIM carrier and attached USB devices, and, for permissions you have
 allowed, your position, Wi-Fi network name, phone number, IMEI (Android 9 and older) and paired device names. Rows still waiting
 for a permission are listed without a value, marked with the permission they need. Read it before
-passing it on.
+passing it on. A saved report stays on the device, even after the app is uninstalled, until you delete it; file managers
+and anyone who connects the device over USB can read it.
 
 ## Hardware tests
 
@@ -139,7 +142,7 @@ adb logcat -s AndroidInfo
 |---|---|
 | Error | A card could not be built (a bug in this app), with stack trace |
 | Warning | A whole reader failed; an unexpected exception inside a single reading; two sources that disagree (for example settings saying USB debugging is off while the USB configuration includes `adb`) |
-| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared (size only), hardware tests and whether they succeeded (never what a card said, or which printer) |
+| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared or saved (size only), or why saving failed, hardware tests and whether they succeeded (never what a card said, or which printer) |
 | Debug | Readings the device refused, as expected on many devices (no permission, no such file), and how long each refresh took. Debug builds only |
 
 Each distinct failure is logged once per run, with the code location or file path and the exception.

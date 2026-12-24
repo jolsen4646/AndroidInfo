@@ -1,12 +1,15 @@
 package com.example.androidinfo.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -110,6 +113,26 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
         permissionLauncher.launch(permissions)
     }
 
+    // Only used before Android 10, which cannot save to Download without a storage permission.
+    val fileChooser = rememberLauncherForActivityResult(CreateDocument(ReportSaver.MIME_TYPE)) { file ->
+        if (file != null) viewModel.saveReport(file)
+    }
+    fun saveReport() {
+        if (ReportSaver.savesToDownloads) return viewModel.saveReport()
+        try {
+            fileChooser.launch(ReportExporter.fileName(sections))
+        } catch (_: ActivityNotFoundException) {
+            viewModel.onNoFileChooser()
+        }
+    }
+    val saveMessage by viewModel.saveMessage.collectAsStateWithLifecycle()
+    LaunchedEffect(saveMessage) {
+        saveMessage?.let {
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+            viewModel.onSaveMessageShown()
+        }
+    }
+
     fun startNfcTest() = viewModel.startNfcTest(switchedOn = activity != null && NfcCardTest.available(activity))
 
     LaunchedEffect("location" in expanded) {
@@ -139,6 +162,9 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                             enabled = sections.isNotEmpty(),
                         ) {
                             Icon(painterResource(R.drawable.ic_share), contentDescription = "Share report")
+                        }
+                        IconButton(onClick = ::saveReport, enabled = sections.isNotEmpty()) {
+                            Icon(painterResource(R.drawable.ic_save), contentDescription = "Save report")
                         }
                     },
                 )

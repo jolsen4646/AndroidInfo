@@ -19,6 +19,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkRequest
+import android.net.Uri
 import android.nfc.NfcAdapter
 import android.os.Build
 import android.os.Handler
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -252,6 +254,40 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         liveRequests.trySend(Unit) // The GPS receiver may be allowed to start now.
     }
 
+    private val _saveMessage = MutableStateFlow<String?>(null)
+
+    /** The outcome of the last save, until the screen has shown it. */
+    val saveMessage: StateFlow<String?> = _saveMessage.asStateFlow()
+    private var saving: Job? = null
+
+    /** Saves the report to [file], or straight to the Download folder when there is none (Android 10 and newer). */
+    fun saveReport(file: Uri? = null) {
+        if (saving?.isActive == true) return
+        saving = viewModelScope.launch {
+            // Empty for a moment if Android restarted the app while the user was choosing a file.
+            val cards = sections.first { it.isNotEmpty() }
+            _saveMessage.value = withContext(Dispatchers.IO) {
+                val json = ReportExporter.toJson(cards)
+                when {
+                    file != null -> if (ReportSaver.saveTo(context, file, json)) "Report saved" else null
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
+                        ReportSaver.saveToDownloads(context, ReportExporter.fileName(cards), json)?.let { "Saved to $it" }
+                    else -> null
+                }
+            } ?: SAVE_FAILED
+        }
+    }
+
+    /** This device has no screen for choosing a file. */
+    fun onNoFileChooser() {
+        AppLog.warn("Report not saved: no screen for choosing a file")
+        _saveMessage.value = SAVE_FAILED
+    }
+
+    fun onSaveMessageShown() {
+        _saveMessage.value = null
+    }
+
     private val _nfcTest = MutableStateFlow<NfcTestState?>(null)
 
     /** The NFC test in progress or its result; null when none is open. */
@@ -345,5 +381,6 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         private val LIVE_INTERVAL = 5.seconds
         private val RELOAD_DEBOUNCE = 500.milliseconds
         private val NFC_WAIT = 30.seconds
+        private const val SAVE_FAILED = "The report could not be saved"
     }
 }

@@ -13,7 +13,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * The shared report: every card as JSON. The format is documented in docs/REPORT_FORMAT.md and
+ * The shared or saved report: every card as JSON. The format is documented in docs/REPORT_FORMAT.md and
  * pinned by ReportFormatTest; change all three together, and raise [FORMAT_VERSION] when a
  * consumer written for the old shape would break.
  */
@@ -62,11 +62,23 @@ object ReportExporter {
         return if (rows.isEmpty() && group.items.isNotEmpty()) null else group.copy(items = rows)
     }
 
-    fun share(context: Context, sections: List<InfoSection>) {
+    /** The report as of now. */
+    fun toJson(sections: List<InfoSection>): String {
         val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
             .apply { timeZone = TimeZone.getTimeZone("UTC") }
             .format(Date())
-        val json = toJson(sections, now)
+        return toJson(sections, now)
+    }
+
+    /** "androidinfo-LANDI-M20-20261224-150230.json", in local time. */
+    fun fileName(sections: List<InfoSection>, time: Date = Date()): String {
+        val device = device(sections)?.replace(Regex("[^A-Za-z0-9_-]+"), "-")?.trim('-')?.ifEmpty { null }
+        return listOfNotNull("androidinfo", device, SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(time))
+            .joinToString("-", postfix = ".json")
+    }
+
+    fun share(context: Context, sections: List<InfoSection>) {
+        val json = toJson(sections)
         AppLog.info("Report shared: ${sections.size} cards, ${json.length} characters")
         // Sent as text so that it can go to any app (mail, chat, notes); the text itself is JSON.
         val send = Intent(Intent.ACTION_SEND)
@@ -104,9 +116,9 @@ object ReportExporter {
     }
 
     /** Named after the device as the Basics card shows it, so the two always match. */
-    private fun title(sections: List<InfoSection>): String {
-        val device = sections.firstOrNull { it.id == "basics" }
-            ?.groups?.firstOrNull()?.items?.firstOrNull { it.label == "Device" }?.value
-        return if (device == null) "AndroidInfo report" else "AndroidInfo report: $device"
-    }
+    private fun title(sections: List<InfoSection>): String =
+        device(sections)?.let { "AndroidInfo report: $it" } ?: "AndroidInfo report"
+
+    private fun device(sections: List<InfoSection>): String? = sections.firstOrNull { it.id == "basics" }
+        ?.groups?.firstOrNull()?.items?.firstOrNull { it.label == "Device" }?.value
 }

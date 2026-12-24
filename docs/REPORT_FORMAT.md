@@ -1,12 +1,12 @@
 # Shared report format
 
-The share button in the top bar sends the whole report as one JSON document. It is produced by
+The share and save buttons in the top bar export the whole report as one JSON document. It is produced by
 `ReportExporter.toJson` in `app/src/main/java/com/example/androidinfo/ui/ReportExporter.kt`, and
 `ReportFormatTest` fails if the code stops matching this page.
 
 ## How it arrives
 
-An `Intent.ACTION_SEND` with:
+**Shared:** an `Intent.ACTION_SEND` with:
 
 | Extra | Content |
 |---|---|
@@ -15,6 +15,11 @@ An `Intent.ACTION_SEND` with:
 
 The MIME type is `text/plain`, not `application/json`, so that the report can be sent to any app
 that accepts text (mail, chat, notes). The text itself is always valid JSON.
+
+**Saved:** a UTF-8 file of type `application/json`, named `androidinfo-<device>-<yyyyMMdd>-<HHmmss>.json` in local
+time, with other characters than letters, digits, `-` and `_` in the device name replaced by `-`. On Android 10 and
+newer it is in the shared Download folder; on older versions the user chooses the folder and can change the name.
+Recognise a report by its `format` field, not by its file name.
 
 ## Example
 
@@ -71,7 +76,7 @@ that accepts text (mail, chat, notes). The text itself is always valid JSON.
 | `format` | string | Always `"androidinfo-report"`. Use it to recognise the document. |
 | `formatVersion` | integer | `1`. Raised when a change would break a consumer written for the previous shape (a field removed, renamed or given a new meaning). New optional fields do not raise it, so ignore fields you do not know. |
 | `title` | string | `AndroidInfo report: <device>`, where `<device>` is the Basics card's "Device" value; `AndroidInfo report` if that is missing. |
-| `generatedAt` | string | When Share was tapped: ISO-8601, UTC, to the second. |
+| `generatedAt` | string | When the report was shared or saved: ISO-8601, UTC, to the second. |
 | `cards` | array | The cards, in the order the app shows them. All rows are included whether or not a card is expanded on screen. |
 
 ### Card
