@@ -43,6 +43,8 @@ Other behaviour:
 - **Live values** (CPU, memory, storage, battery, thermal state, uptime) refresh every 5 seconds while the app is in the foreground.
 - **Hot-plug**: displays, cameras, audio devices and input devices that are added or removed, and network
   changes, appear without restarting the app.
+- **Improbable readings**: battery and temperature values that can hardly be true, such as a sensor at -40 °C in a
+  warm device, are shown as the device reports them and marked "(improbable reading)".
 - **Switches**: turning Bluetooth, NFC or location on or off, or plugging in a USB device, is picked up while the app is open.
 - **Pull down** at the top of the list to re-read everything at once.
 - **Units**: storage is shown in decimal units (1 GB = 1,000,000,000 bytes), as drives are sold and as

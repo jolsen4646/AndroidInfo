@@ -11,6 +11,7 @@ import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.PowerSnapshot
 import com.example.androidinfo.data.Api
 import java.util.Locale
+import kotlin.math.abs
 
 object BatteryCard {
     fun section(battery: BatterySnapshot, power: PowerSnapshot?, build: BuildInfo): InfoSection = InfoSection(
@@ -30,11 +31,11 @@ object BatteryCard {
                 row("Status") { statusName(battery.status) }
                 row("Power source") { plugged(battery.plugged) }
                 row("Health") { health(battery.health) }
-                row("Temperature") { battery.temperature?.let { String.format(Locale.US, "%.1f °C", it / 10.0) } }
-                row("Voltage") { battery.voltageMv?.let { String.format(Locale.US, "%.3f V", it / 1000.0) } }
+                row("Temperature") { battery.temperature?.let { flagged(celsius(it / 10.0), it / 10.0 !in CELSIUS_RANGE) } }
+                row("Voltage") { battery.voltageMv?.let { flagged(String.format(Locale.US, "%.3f V", it / 1000.0), it < MIN_MILLIVOLTS) } }
                 row("Technology") { battery.technology }
-                row("Current") { battery.currentMicroAmps?.let { String.format(Locale.US, "%.0f mA", it / 1000.0) } }
-                row("Remaining charge") { battery.chargeCounterMicroAh?.let { "${it / 1000} mAh" } }
+                row("Current") { battery.currentMicroAmps?.let { flagged(milli(it, "A"), currentIsImprobable(it, battery)) } }
+                row("Remaining charge") { battery.chargeCounterMicroAh?.let { flagged(milli(it, "Ah"), chargeIsImprobable(it, battery)) } }
                 if (battery.cycleCountSupported) {
                     row("Charge cycles") { battery.cycleCount?.takeIf { it > 0 } ?: "Not reported" }
                 }
@@ -53,8 +54,10 @@ object BatteryCard {
                         }
                     }
                 }
-                for (zone in power?.thermalZones.orEmpty()) {
-                    row(zone.type) { String.format(Locale.US, "%.1f °C", zone.milliCelsius / 1000.0) }
+                val zones = power?.thermalZones.orEmpty()
+                val improbable = improbableZones(zones.map { it.milliCelsius / 1000.0 })
+                zones.forEachIndexed { index, zone ->
+                    row(zone.type) { flagged(celsius(zone.milliCelsius / 1000.0), improbable[index]) }
                 }
             },
             group("Power management") {
@@ -65,6 +68,45 @@ object BatteryCard {
             },
         ),
     )
+
+    /** Shows what the device reported, whatever it is, and says so when it can hardly be true. */
+    private fun flagged(value: String, improbable: Boolean): String = if (improbable) "$value (improbable reading)" else value
+
+    private fun celsius(degrees: Double): String = String.format(Locale.US, "%.1f °C", degrees)
+
+    /** Below one milli-unit the micro value is shown, so that a tiny reading does not look like a zero. */
+    private fun milli(micro: Int, unit: String): String =
+        if (abs(micro) < 1000) "$micro µ$unit" else String.format(Locale.US, "%.0f m$unit", micro / 1000.0)
+
+    /** Under 1 mA with the screen on, unless a nearly full battery is just being topped up. */
+    private fun currentIsImprobable(microAmps: Int, battery: BatterySnapshot): Boolean = abs(microAmps) < 1000 &&
+        when (battery.status) {
+            BatteryManager.BATTERY_STATUS_DISCHARGING -> true
+            BatteryManager.BATTERY_STATUS_CHARGING -> (battery.percent ?: 100) < NEARLY_FULL_PERCENT
+            else -> false
+        }
+
+    /** Charge and level together imply a full capacity; no Android device has one this small. */
+    private fun chargeIsImprobable(microAh: Int, battery: BatterySnapshot): Boolean {
+        val fraction = battery.fraction?.takeIf { it > 0f } ?: return false
+        return microAh / fraction < MIN_CAPACITY_MICRO_AH
+    }
+
+    /**
+     * A sensor that is not connected, or a "temperature" that is really something else, reads far
+     * colder than the rest of the device. One far hotter may be real: a busy processor.
+     */
+    fun improbableZones(celsius: List<Double>): List<Boolean> {
+        val median = celsius.sorted().getOrNull(celsius.size / 2)?.takeIf { celsius.size >= MIN_ZONES_TO_COMPARE }
+        return celsius.map { it !in CELSIUS_RANGE || (median != null && it < median - MAX_BELOW_MEDIAN) }
+    }
+
+    private val CELSIUS_RANGE = -30.0..150.0
+    private const val MAX_BELOW_MEDIAN = 25.0
+    private const val MIN_ZONES_TO_COMPARE = 3
+    private const val MIN_MILLIVOLTS = 2_000
+    private const val MIN_CAPACITY_MICRO_AH = 100_000f
+    private const val NEARLY_FULL_PERCENT = 95
 
     fun statusName(status: Int?): String? = when (status) {
         null -> null

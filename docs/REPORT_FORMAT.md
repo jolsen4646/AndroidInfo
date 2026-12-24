@@ -130,6 +130,8 @@ Rows waiting for a permission are *not* left out: they appear with `"value": nul
 - **Labels, group titles and value wording can change** between app versions without a new
   `formatVersion`; card `id`s and the field names above will not.
 - **Some labels are data**, e.g. sensor names, codec names, paired Bluetooth device names.
+- **A reading can be marked as improbable**: battery and temperature values that can hardly be true keep
+  the device's value, followed by ` (improbable reading)`, e.g. `-40.0 °C (improbable reading)`.
 - **Live values are a snapshot** of the moment in `generatedAt` (battery level, CPU frequency,
   memory, satellites).
 
