@@ -3,6 +3,7 @@ package com.example.androidinfo.tests
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -44,6 +45,10 @@ object PrinterTest {
     /** Closing at once can cut off what the printer has not yet taken. */
     private const val DRAIN_MS = 1_500L
 
+    /** Half a second for each status query; the printers seen so far answer in about 25 ms. */
+    private const val ANSWER_CHECKS = 10
+    private const val ANSWER_CHECK_MS = 50L
+
     @SuppressLint("UseCompatLoadingForDrawables", "UseKtx") // Not worth two more dependencies.
     fun imageBytes(context: Context, lines: List<String>): ByteArray {
         val drawable = checkNotNull(context.getDrawable(R.drawable.ic_android_head))
@@ -58,23 +63,32 @@ object PrinterTest {
         return EscPos.imageTest(height, lines) { x, y -> Color.green(pixels[y * EscPos.DOTS + x]) < 128 }
     }
 
-    /** Returns once everything is handed over; the printer itself confirms nothing. */
-    suspend fun send(context: Context, target: PrinterTarget, bytes: ByteArray, onConnected: () -> Unit) = when (target) {
+    /**
+     * Returns once everything is handed over; the printer itself confirms nothing. The result is
+     * whether the printer said it has no paper, which is also what a printer service may answer
+     * when the device has no printer. False if it did not say.
+     */
+    suspend fun send(context: Context, target: PrinterTarget, bytes: ByteArray, onConnected: () -> Unit): Boolean = when (target) {
         is PrinterTarget.Bluetooth -> sendBluetooth(context, target.address, bytes, onConnected)
-        is PrinterTarget.Usb -> sendUsb(context, target.path, bytes, onConnected)
+        is PrinterTarget.Usb -> {
+            sendUsb(context, target.path, bytes, onConnected)
+            false
+        }
     }
 
     @SuppressLint("MissingPermission") // A printer is only known once Bluetooth access is allowed.
-    private suspend fun sendBluetooth(context: Context, address: String, bytes: ByteArray, onConnected: () -> Unit) {
+    private suspend fun sendBluetooth(context: Context, address: String, bytes: ByteArray, onConnected: () -> Unit): Boolean {
         val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
         if (adapter?.isEnabled != true) throw PrintTestException("Bluetooth is switched off")
         val socket = adapter.getRemoteDevice(address).createRfcommSocketToServiceRecord(SERIAL_PORT)
         var connected = false
+        var noPaper = false
         limited(socket) {
             try {
                 socket.connect()
                 connected = true
                 onConnected()
+                noPaper = saysNoPaper(socket)
                 for (start in bytes.indices step CHUNK_BYTES) {
                     socket.outputStream.write(bytes, start, minOf(CHUNK_BYTES, bytes.size - start))
                 }
@@ -84,6 +98,20 @@ object PrinterTest {
                 throw PrintTestException(if (connected) "The connection was lost while sending" else "Could not connect to the printer")
             }
         }
+        return noPaper
+    }
+
+    /** Printed regardless of the answer, since a printer may answer wrongly. */
+    private suspend fun saysNoPaper(socket: BluetoothSocket): Boolean {
+        for (query in EscPos.PaperQuery.entries) {
+            socket.outputStream.write(query.command)
+            socket.outputStream.flush()
+            repeat(ANSWER_CHECKS) {
+                delay(ANSWER_CHECK_MS)
+                if (socket.inputStream.available() > 0) return query.saysNoPaper(socket.inputStream.read())
+            }
+        }
+        return false
     }
 
     /** Runs blocking work, and closes [connection] after it or at the time limit, which ends the work. */

@@ -105,6 +105,8 @@ printer Android shows its own dialog.
 - **Print text test** and **Print image test** send the Android logo to a receipt printer, as ASCII
   characters or as a raster image, using ESC/POS commands. Android cannot say whether a printer
   understands them, and printers rarely confirm anything, so the app says "Sent" and you check the paper.
+  Some devices list a built-in printer they do not have. The listing alone cannot reveal that, but the test
+  asks a Bluetooth printer about its paper and tells you if it answers that there is none.
 - **Print a test page** (Printers card only) opens Android's print dialog, for network printers or saving
   as PDF.
 

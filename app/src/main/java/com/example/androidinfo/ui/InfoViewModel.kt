@@ -307,9 +307,9 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
                         EscPos.textTest(testPrintLines() + "Text, ${EscPos.COLUMNS} characters wide")
                     }
                 }
-                PrinterTest.send(context, test.target, bytes) { _printTest.value = started.copy(stage = PrintTestState.Stage.SENDING) }
-                _printTest.value = started.copy(stage = PrintTestState.Stage.SENT)
-                AppLog.info("$description: sent, ${bytes.size} bytes")
+                val noPaper = PrinterTest.send(context, test.target, bytes) { _printTest.value = started.copy(stage = PrintTestState.Stage.SENDING) }
+                _printTest.value = started.copy(stage = PrintTestState.Stage.SENT, noPaper = noPaper)
+                AppLog.info("$description: sent, ${bytes.size} bytes${if (noPaper) ", printer reports no paper" else ""}")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

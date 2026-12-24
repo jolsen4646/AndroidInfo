@@ -41,10 +41,22 @@ class HardwareTestsTest {
     }
 
     @Test
-    fun tallImagesGoOutInBands() {
-        val sent = EscPos.raster(EscPos.DOTS, 100) { _, _ -> true }
-        assertEquals(2 * 8 + 48 * 100, sent.size)
-        assertArrayEquals(bytes(0x1D, 0x76, 0x30, 0, 48, 0, 36, 0), sent.copyOfRange(8 + 48 * 64, 16 + 48 * 64))
+    fun tallImagesGoOutInOnePiece() {
+        val sent = EscPos.raster(EscPos.DOTS, 300) { _, _ -> true }
+        assertEquals(8 + 48 * 300, sent.size)
+        assertArrayEquals(bytes(0x1D, 0x76, 0x30, 0, 48, 0, 0x2C, 1), sent.copyOf(8))
+    }
+
+    @Test
+    fun paperAnswersAreUnderstood() {
+        // Seen on a LANDI M20 with paper, and on a SUNMI L3 and D3 PRO without a printer.
+        assertFalse(EscPos.PaperQuery.REAL_TIME_STATUS.saysNoPaper(0x12))
+        assertTrue(EscPos.PaperQuery.TRANSMIT_STATUS.saysNoPaper(0x60))
+        // The standard's own "paper out" and "nearly out" answers.
+        assertTrue(EscPos.PaperQuery.REAL_TIME_STATUS.saysNoPaper(0x72))
+        assertTrue(EscPos.PaperQuery.TRANSMIT_STATUS.saysNoPaper(0x0C))
+        assertFalse(EscPos.PaperQuery.REAL_TIME_STATUS.saysNoPaper(0x1E))
+        assertFalse(EscPos.PaperQuery.TRANSMIT_STATUS.saysNoPaper(0x03))
     }
 
     @Test
