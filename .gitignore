@@ -6,5 +6,7 @@
 .DS_Store
 /build
 /captures
+# Local notes for Claude Code; deliberately not shared.
+/CLAUDE.md
 .externalNativeBuild
 .cxx
