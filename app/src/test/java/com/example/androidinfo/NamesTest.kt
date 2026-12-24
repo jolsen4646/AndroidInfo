@@ -111,4 +111,17 @@ class NamesTest {
         assertEquals("14 months old", Names.patchAge(14))
         assertEquals("3 years old", Names.patchAge(40))
     }
+
+    @Test
+    fun usbClasses() {
+        assertEquals("Printer", Names.usbClass(7, 1, 2))
+        assertEquals("Serial port", Names.usbClass(2, 2, 1))
+        assertEquals("Network adapter", Names.usbClass(2, 2, 0xFF))
+        assertEquals("Bluetooth adapter", Names.usbClass(0xE0, 1, 1))
+        assertEquals("Wireless controller", Names.usbClass(0xE0, 2, 0))
+        assertEquals("Network adapter", Names.usbClass(2, 13, 0))
+        assertEquals("Communications", Names.usbClass(2, 99, 0))
+        assertEquals("Vendor-specific", Names.usbClass(0xFF, 0, 0))
+        assertEquals("Class 0x42", Names.usbClass(0x42, 0, 0))
+    }
 }

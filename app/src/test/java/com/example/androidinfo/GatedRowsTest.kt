@@ -33,6 +33,10 @@ import com.example.androidinfo.data.readers.PrinterSnapshot
 import com.example.androidinfo.data.readers.SkySnapshot
 import com.example.androidinfo.data.readers.SubscriptionSnapshot
 import com.example.androidinfo.data.readers.WifiLinkSnapshot
+import com.example.androidinfo.data.readers.UsbConfigurationSnapshot
+import com.example.androidinfo.data.readers.UsbDeviceSnapshot
+import com.example.androidinfo.data.readers.UsbInterfaceSnapshot
+import com.example.androidinfo.data.readers.UsbSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -96,7 +100,7 @@ class GatedRowsTest {
             system = null, features = features, displays = null, cameras = null, biometrics = null, security = null,
             nfc = null, gpu = null, sensors = null, wifi = null,
             location = LocationSnapshot(true, emptyList(), "Chip", 2025, null, null, null, if (hasLocation) position else null),
-            audio = null, codecs = null, input = null, printers = PrinterSnapshot(emptyList(), emptyList()),
+            audio = null, codecs = null, input = null, printers = PrinterSnapshot(emptyList()), usb = UsbSnapshot(emptyList()),
             network = NetworkSnapshot(
                 active = link, others = emptyList(), activeMetered = false, dataSaver = 1,
                 wifi = WifiLinkSnapshot(
@@ -271,6 +275,17 @@ class GatedRowsTest {
         val found = r.copy(static = r.static.copy(bluetooth = withPrinter))
         assertTrue(value(found, "printers", "InnerPrinter") != null)
         assertNull(value(found, "printers", "Bluetooth printers"))
+    }
+
+    @Test
+    fun aUsbPrinterIsInBothItsCards() {
+        val printer = UsbDeviceSnapshot(
+            "/dev/bus/usb/001/002", 0x04b8, 0x0202, "EPSON", "TM-T88V", "2.00", 0, 0, 0,
+            listOf(UsbConfigurationSnapshot(2, true, listOf(UsbInterfaceSnapshot(7, 1, 2)))),
+        )
+        val r = readings().let { it.copy(static = it.static.copy(usb = UsbSnapshot(listOf(printer)))) }
+        assertEquals("ID 04b8:0202", value(r, "printers", "EPSON TM-T88V"))
+        assertEquals("Printer", value(r, "usb", "Kind"))
     }
 
     @Test

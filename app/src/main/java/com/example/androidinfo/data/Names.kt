@@ -72,6 +72,39 @@ object Names {
     fun codec(mimeType: String): String =
         codecNames[mimeType.lowercase()] ?: mimeType.substringAfter('/')
 
+    /** What a standard USB class code (usb.org) stands for; the bare code if unknown. */
+    fun usbClass(code: Int, subclass: Int, protocol: Int): String = when (code) {
+        0x01 -> "Audio"
+        0x02 -> when (subclass) {
+            0x02 -> if (protocol == 0xFF) "Network adapter" else "Serial port" // 0xFF: RNDIS, networking to a computer.
+            0x06, 0x0C, 0x0D, 0x0E -> "Network adapter"
+            else -> "Communications"
+        }
+        0x03 -> "Input device (HID)"
+        0x05 -> "Physical feedback"
+        0x06 -> "Camera or photo transfer"
+        0x07 -> "Printer"
+        0x08 -> "Storage"
+        0x09 -> "Hub"
+        0x0A -> "Data"
+        0x0B -> "Smart card reader"
+        0x0D -> "Content security"
+        0x0E -> "Video"
+        0x0F -> "Personal healthcare"
+        0x10 -> "Audio / video"
+        0x11 -> "Billboard (USB-C)"
+        0xDC -> "Diagnostic"
+        0xE0 -> when {
+            subclass == 0x01 && protocol == 0x01 -> "Bluetooth adapter"
+            subclass == 0x01 && protocol == 0x03 -> "Network adapter" // RNDIS again.
+            else -> "Wireless controller"
+        }
+        0xEF -> "Miscellaneous"
+        0xFE -> "Application-specific"
+        0xFF -> "Vendor-specific"
+        else -> "Class 0x%02x".format(code)
+    }
+
     // InputDevice.SOURCE_* values; each includes its class bit, so they are matched whole.
     private val inputKinds = listOf(
         0x00001002 to "Touchscreen",

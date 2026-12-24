@@ -12,7 +12,6 @@ import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.InputSnapshot
 import com.example.androidinfo.data.yesNo
-import java.util.Locale
 
 /** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
 @SuppressLint("InlinedApi")
@@ -39,7 +38,7 @@ object InputCard {
                             listOfNotNull(
                                 device.external?.let { if (it) "External" else "Built-in" },
                                 if (device.vendorId != 0 || device.productId != 0) {
-                                    String.format(Locale.US, "ID %04x:%04x", device.vendorId, device.productId)
+                                    "ID ${Formatters.usbId(device.vendorId, device.productId)}"
                                 } else {
                                     null
                                 },

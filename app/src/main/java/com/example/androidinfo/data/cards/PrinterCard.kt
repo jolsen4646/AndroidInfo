@@ -1,6 +1,7 @@
 package com.example.androidinfo.data.cards
 
 import android.content.pm.PackageManager
+import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
@@ -9,8 +10,8 @@ import com.example.androidinfo.data.readers.BluetoothSnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.PairedDeviceSnapshot
 import com.example.androidinfo.data.readers.PrinterSnapshot
+import com.example.androidinfo.data.readers.UsbSnapshot
 import com.example.androidinfo.data.yesNo
-import java.util.Locale
 
 /**
  * Printers an app can find. Android's document printing covers network printers; it has no
@@ -24,8 +25,15 @@ object PrinterCard {
     /** `BluetoothClass`: the imaging major class, and the bit in it that means a printer. */
     private const val MAJOR_IMAGING = 0x0600
     private const val IMAGING_PRINTER = 0x0080
+    private const val USB_CLASS_PRINTER = 0x07
 
-    fun section(printers: PrinterSnapshot, bluetooth: BluetoothSnapshot?, gates: Gates, features: FeaturesSnapshot?): InfoSection =
+    fun section(
+        printers: PrinterSnapshot,
+        usb: UsbSnapshot?,
+        bluetooth: BluetoothSnapshot?,
+        gates: Gates,
+        features: FeaturesSnapshot?,
+    ): InfoSection =
         InfoSection(
             id = ID,
             title = TITLE,
@@ -52,13 +60,13 @@ object PrinterCard {
                     }
                 },
                 group("USB printers") {
-                    val usb = printers.usbPrinters
-                    if (usb.isNullOrEmpty()) row("USB printers") { usb?.let { "None connected" } }
-                    for (printer in usb.orEmpty()) {
+                    val usbPrinters = usb?.devices?.filter { it.hasClass(USB_CLASS_PRINTER) }
+                    if (usbPrinters.isNullOrEmpty()) row("USB printers") { usbPrinters?.let { "None connected" } }
+                    for (printer in usbPrinters.orEmpty()) {
                         item(
                             InfoItem(
                                 listOfNotNull(printer.manufacturer, printer.product).joinToString(" ").ifBlank { "USB printer" },
-                                String.format(Locale.US, "ID %04x:%04x", printer.vendorId, printer.productId),
+                                "ID ${Formatters.usbId(printer.vendorId, printer.productId)}",
                             ),
                         )
                     }

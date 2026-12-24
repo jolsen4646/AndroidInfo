@@ -28,6 +28,7 @@ import com.example.androidinfo.data.readers.SensorSnapshot
 import com.example.androidinfo.data.readers.SkySnapshot
 import com.example.androidinfo.data.readers.StorageSnapshot
 import com.example.androidinfo.data.readers.SystemSnapshot
+import com.example.androidinfo.data.readers.UsbSnapshot
 import com.example.androidinfo.data.readers.WifiSnapshot
 
 /**
@@ -71,6 +72,7 @@ data class StaticReadings(
     val audio: AudioSnapshot?,
     val codecs: List<CodecSnapshot>?,
     val printers: PrinterSnapshot?,
+    val usb: UsbSnapshot?,
     val input: InputSnapshot?,
     val network: NetworkSnapshot?,
     /** Null also when the device has no telephony service; see `errors` to tell the two apart. */

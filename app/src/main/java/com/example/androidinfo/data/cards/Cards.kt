@@ -57,8 +57,9 @@ object Cards {
             card(r, "input", "Input and haptics", static.input) { InputCard.section(it, static.features, build) },
             ScannerCard.section(static.features),
             card(r, PrinterCard.ID, PrinterCard.TITLE, static.printers) {
-                PrinterCard.section(it, static.bluetooth, gates, static.features)
+                PrinterCard.section(it, static.usb, static.bluetooth, gates, static.features)
             },
+            card(r, UsbCard.ID, UsbCard.TITLE, static.usb) { UsbCard.section(it, static.features) },
             card(r, "biometrics", "Biometrics", static.biometrics) {
                 BiometricCard.section(it, static.security, static.features, build)
             },

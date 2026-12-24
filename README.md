@@ -27,6 +27,7 @@ other card to open it.
 | Input and haptics | Touchscreen and multi-touch level, every input device (touchscreen, stylus, keyboard, mouse, gamepad), built-in barcode scanner, vibrator capabilities |
 | Barcode scanner | Model of the built-in scanner. Shown only where the device's own feature list names one, since Android has no standard way to report it |
 | Printers | Document printing support and installed print services, USB printers; with permission: paired Bluetooth printers, which is how payment terminals commonly present a built-in receipt printer |
+| USB | USB host support and every attached device: kind, manufacturer, product, ID, USB version, power, interfaces and address; hubs listed separately |
 | Biometrics | Fingerprint, face and iris hardware, enrolment status, strength class |
 | NFC | Presence, state, card-emulation support, antenna positions and an on-screen antenna locator |
 | Location | Location switch, GNSS chip model and year, frequency bands and dual-frequency support, GNSS capabilities, location providers; with permission: position and satellites |
@@ -141,6 +142,10 @@ guessing:
 - **Verified boot, bootloader lock and SELinux mode** — read from system properties, which many devices
   hide from apps; the rows appear only where they can be read.
 - **Kernel temperature sensors** — `/sys/class/thermal` is blocked on most devices; shown only where readable.
+- **USB devices the maker hides** — some devices keep certain built-in USB hardware from ordinary apps. Nothing tells
+  the app that something was left out, so the USB card cannot say so.
+- **USB serial numbers and connection speed** — a serial number needs a separate permission dialog for each device, so
+  the app does not ask; no API reports the speed. The version shown is the USB specification the device declares.
 - **Serial number, IMEI and the device's own MAC addresses** — closed to ordinary apps since Android 10, whatever
   permission is granted. On Android 9 and older the Cellular / SIM card shows the IMEI once phone access is allowed.
 
