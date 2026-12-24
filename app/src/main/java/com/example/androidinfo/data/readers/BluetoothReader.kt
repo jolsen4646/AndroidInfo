@@ -16,6 +16,8 @@ data class PairedDeviceSnapshot(
     val majorClass: Int?,
     /** `BluetoothClass.getDeviceClass()`: the major class plus the details within it. */
     val deviceClass: Int? = null,
+    /** For connecting to a printer only: never shown or logged. */
+    val address: String? = null,
 )
 
 data class BluetoothSnapshot(
@@ -57,6 +59,7 @@ object BluetoothReader {
                             type = guarded { device.type },
                             majorClass = guarded { device.bluetoothClass?.majorDeviceClass },
                             deviceClass = guarded { device.bluetoothClass?.deviceClass },
+                            address = guarded { device.address },
                         )
                     }?.sortedBy { it.name?.lowercase().orEmpty() }
                 }

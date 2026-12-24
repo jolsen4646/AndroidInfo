@@ -41,6 +41,7 @@ object NfcCard {
                             row("Off-host emulation (secure element)") { has(PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE) }
                         }
                         nfc.secureNfc?.let { row("Secure NFC") { it } }
+                        item(testRow(nfc))
                     }
                 },
                 group("Antenna") {
@@ -65,6 +66,13 @@ object NfcCard {
             ),
         )
     }
+
+    /** Shared with the Basics card. */
+    fun testRow(nfc: NfcSnapshot) = InfoItem(
+        "Test NFC reader",
+        if (nfc.enabled == false) "Switch NFC on first" else "Tap, then hold a card to the device",
+        action = InfoAction.TestNfc,
+    )
 
     private fun missingAntennaReason(nfc: NfcSnapshot, build: BuildInfo): String = when {
         !nfc.adapterPresent -> "No NFC adapter available"

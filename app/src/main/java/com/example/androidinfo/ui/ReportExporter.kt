@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.InfoAction
+import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import java.text.SimpleDateFormat
@@ -34,13 +35,13 @@ object ReportExporter {
             append("      \"id\": ${quote(section.id)},\n")
             append("      \"title\": ${quote(section.title)},\n")
             append("      \"groups\": [")
-            section.groups.forEachIndexed { groupIndex, group ->
+            val groups = section.groups.mapNotNull(::withoutButtons)
+            groups.forEachIndexed { groupIndex, group ->
                 append(if (groupIndex == 0) "\n" else ",\n")
                 append("        {\n")
                 append("          \"title\": ${group.title?.let(::quote) ?: "null"},\n")
                 append("          \"rows\": [")
-                // Button rows ("Show antenna location") are not data and are left out.
-                val rows = group.items.filter { it.action == null || it.action is InfoAction.RequestPermission }
+                val rows = group.items
                 rows.forEachIndexed { rowIndex, item ->
                     append(if (rowIndex == 0) "\n" else ",\n")
                     append("            ").append(row(item))
@@ -48,11 +49,17 @@ object ReportExporter {
                 append(if (rows.isEmpty()) "]\n" else "\n          ]\n")
                 append("        }")
             }
-            append(if (section.groups.isEmpty()) "]\n" else "\n      ]\n")
+            append(if (groups.isEmpty()) "]\n" else "\n      ]\n")
             append("    }")
         }
         append(if (sections.isEmpty()) "]\n" else "\n  ]\n")
         append("}\n")
+    }
+
+    /** Button rows ("Show antenna location", the tests) are not data and are left out, as is a group of nothing else. */
+    private fun withoutButtons(group: InfoGroup): InfoGroup? {
+        val rows = group.items.filter { it.action == null || it.action is InfoAction.RequestPermission }
+        return if (rows.isEmpty() && group.items.isNotEmpty()) null else group.copy(items = rows)
     }
 
     fun share(context: Context, sections: List<InfoSection>) {

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.animation.AnimatedVisibility
@@ -54,6 +55,8 @@ import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.cards.Cards
 import com.example.androidinfo.nfc.NfcAntennaData
+import com.example.androidinfo.tests.DocumentTestPage
+import com.example.androidinfo.tests.NfcCardTest
 
 /** Only the summary card starts open; every detail card opens on tap. */
 private val EXPANDED_BY_DEFAULT = listOf("basics")
@@ -76,8 +79,11 @@ private fun openAppSettings(context: Context) {
 @Composable
 fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val nfcTest by viewModel.nfcTest.collectAsStateWithLifecycle()
+    val printTest by viewModel.printTest.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
     var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
 
@@ -103,6 +109,8 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
         requestedAt = SystemClock.elapsedRealtime()
         permissionLauncher.launch(permissions)
     }
+
+    fun startNfcTest() = viewModel.startNfcTest(switchedOn = activity != null && NfcCardTest.available(activity))
 
     LaunchedEffect("location" in expanded) {
         viewModel.setLocationCardOpen("location" in expanded)
@@ -161,6 +169,9 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                                 onAction = { action ->
                                     when (action) {
                                         InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
+                                        InfoAction.TestNfc -> startNfcTest()
+                                        is InfoAction.TestPrint -> viewModel.startPrintTest(action)
+                                        InfoAction.PrintTestPage -> activity?.let { DocumentTestPage.print(it, viewModel.testPrintLines()) }
                                         is InfoAction.RequestPermission -> request(listOf(action.group))
                                     }
                                 },
@@ -170,6 +181,11 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                 }
             }
         }
+
+        nfcTest?.let {
+            NfcTestDialog(it, onCard = viewModel::onNfcCard, onAgain = ::startNfcTest, onClose = viewModel::closeNfcTest)
+        }
+        printTest?.let { PrintTestDialog(it, onClose = viewModel::closePrintTest) }
 
         antennaOverlay?.let { data ->
             NfcAntennaOverlay(data = data, onDismiss = { antennaOverlay = null })

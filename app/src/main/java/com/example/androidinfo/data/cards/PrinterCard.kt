@@ -3,8 +3,11 @@ package com.example.androidinfo.data.cards
 import android.content.pm.PackageManager
 import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.Gates
+import com.example.androidinfo.data.InfoAction
+import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.PrinterTarget
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BluetoothSnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
@@ -45,6 +48,9 @@ object PrinterCard {
                             services.joinToString("\n") { "${it.label} (${it.packageName})" }.ifEmpty { "None installed" }
                         }
                     }
+                    if (features?.has(PackageManager.FEATURE_PRINTING) == true) {
+                        item(InfoItem("Print a test page", "Opens Android's print dialog", action = InfoAction.PrintTestPage))
+                    }
                 },
                 // Without an adapter there is nothing a permission could unlock.
                 bluetooth?.let {
@@ -71,8 +77,27 @@ object PrinterCard {
                         )
                     }
                 },
+                testRows(bluetooth, usb).ifEmpty { null }?.let { InfoGroup("Test prints", it) },
             ),
         )
+
+    /** Two tests for every receipt printer the app can reach. Shared with the Basics card. */
+    fun testRows(bluetooth: BluetoothSnapshot?, usb: UsbSnapshot?): List<InfoItem> {
+        val paired = bluetooth?.pairedDevices.orEmpty().filter(::isPrinter)
+            .mapNotNull { device -> device.address?.let { (device.name?.ifBlank { null } ?: "Unnamed printer") to PrinterTarget.Bluetooth(it) } }
+        val attached = usb?.devices.orEmpty().filter { it.hasClass(USB_CLASS_PRINTER) }
+            .map { (it.product ?: it.manufacturer ?: "USB printer") to PrinterTarget.Usb(it.path) }
+        return (paired + attached).flatMap { [name, target] ->
+            listOf(
+                InfoItem("Print text test", "$name: logo in ASCII characters", action = InfoAction.TestPrint(name, target, image = false)),
+                InfoItem(
+                    "Print image test",
+                    "$name: logo as a raster image. A printer without raster support may print stray characters",
+                    action = InfoAction.TestPrint(name, target, image = true),
+                ),
+            )
+        }
+    }
 
     /** By its declared class, or by name: built-in printers often declare no useful class. */
     fun isPrinter(device: PairedDeviceSnapshot): Boolean =

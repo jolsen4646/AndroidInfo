@@ -92,6 +92,24 @@ allowed, your position, Wi-Fi network name, phone number, IMEI (Android 9 and ol
 for a permission are listed without a value, marked with the permission they need. Read it before
 passing it on.
 
+## Hardware tests
+
+Tests that show the hardware works, not only that it is declared. They are in the NFC and Printers cards,
+and in Basics when the hardware is ready. Nothing runs until you tap it, and no extra permission is
+needed: a Bluetooth printer uses the Bluetooth access the Printers card already asks for, and for a USB
+printer Android shows its own dialog.
+
+- **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
+  size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys
+  on protected memory. If a card is already on the reader and is not found, lift it and hold it there again.
+- **Print text test** and **Print image test** send the Android logo to a receipt printer, as ASCII
+  characters or as a raster image, using ESC/POS commands. Android cannot say whether a printer
+  understands them, and printers rarely confirm anything, so the app says "Sent" and you check the paper.
+- **Print a test page** (Printers card only) opens Android's print dialog, for network printers or saving
+  as PDF.
+
+Results appear on screen only. They are not logged and not in the shared report.
+
 ## NFC antenna locator
 
 On Android 14 and later, where the manufacturer has supplied the data, the NFC section lists each
@@ -119,7 +137,7 @@ adb logcat -s AndroidInfo
 |---|---|
 | Error | A card could not be built (a bug in this app), with stack trace |
 | Warning | A whole reader failed; an unexpected exception inside a single reading; two sources that disagree (for example settings saying USB debugging is off while the USB configuration includes `adb`) |
-| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared (size only) |
+| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared (size only), hardware tests and whether they succeeded (never what a card said, or which printer) |
 | Debug | Readings the device refused, as expected on many devices (no permission, no such file), and how long each refresh took. Debug builds only |
 
 Each distinct failure is logged once per run, with the code location or file path and the exception.
@@ -177,10 +195,11 @@ app/src/main/java/com/example/androidinfo/
   data/readers/          one reader per area; the only code that touches the system
   data/cards/            one card per section; pure formatting of readings, plus Cards.build
   nfc/                   antenna position to screen coordinate mapping
-  ui/                    screen, rows, antenna overlay, view model, report export, theme
+  tests/                 hardware tests started by a tap: NFC card, receipt printer, document page
+  ui/                    screen, rows, antenna overlay, test dialogs, view model, report export, theme
 app/src/test/            unit tests for the antenna mapping, /proc/cpuinfo parsing, formatters,
                          the storage total, the Basics card, the permission-row rule, the naming helpers (GNSS bands, codecs,
-                         input kinds, patch age), and the rule that cards stay pure
+                         input kinds, patch age), the test print bytes and NDEF decoding, and the rule that cards stay pure
 ```
 
 ### Read once, show many

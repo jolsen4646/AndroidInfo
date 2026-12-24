@@ -63,7 +63,7 @@ class BasicsCardTest {
         features: FeaturesSnapshot? = FeaturesSnapshot(mapOf("android.hardware.nfc" to 0)),
         security: SecuritySnapshot? = security(),
     ) = BasicsCard.section(build(), cpu, memory, storage, battery, displays, nfc, features, security)
-        .groups.single().items.associateBy { it.label }
+        .groups.first().items.associateBy { it.label }
 
     @Test
     fun rows_carryTheSharedReadings() {
@@ -142,7 +142,7 @@ class BasicsCardTest {
         val section = BasicsCard.section(
             build("samsung", "Samsung Galaxy"), null, null, null, null, null, null, null, null,
         )
-        val rows = section.groups.single().items.associateBy { it.label }
+        val rows = section.groups.first().items.associateBy { it.label }
         assertEquals("Samsung Galaxy", rows.getValue("Device").value)
     }
 
@@ -151,14 +151,14 @@ class BasicsCardTest {
         val section = BasicsCard.section(
             build("unknown", "Android SDK built for x86"), null, null, null, null, null, null, null, null,
         )
-        val rows = section.groups.single().items.associateBy { it.label }
+        val rows = section.groups.first().items.associateBy { it.label }
         assertEquals("Android SDK built for x86", rows.getValue("Device").value)
     }
 
     @Test
     fun missingReadings_showAsUnavailable() {
         val rows = BasicsCard.section(build(), null, null, null, null, null, null, null, null)
-            .groups.single().items.associateBy { it.label }
+            .groups.first().items.associateBy { it.label }
         for (label in listOf("Processor", "Memory", "Storage", "Display", "Battery", "NFC")) {
             assertEquals(label, UNAVAILABLE, rows.getValue(label).value)
         }

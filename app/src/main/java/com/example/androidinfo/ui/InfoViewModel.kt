@@ -27,6 +27,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.androidinfo.data.DeviceReadings
+import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.LiveReadings
 import com.example.androidinfo.data.StaticReadings
@@ -35,11 +36,18 @@ import com.example.androidinfo.data.guarded
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.PermissionGroup
+import com.example.androidinfo.data.PrinterTarget
 import com.example.androidinfo.data.readers.PermissionReader
 import com.example.androidinfo.data.readers.Readers
 import com.example.androidinfo.data.readers.SatelliteSkyReader
 import com.example.androidinfo.nfc.NfcAntennaData
+import com.example.androidinfo.tests.EscPos
+import com.example.androidinfo.tests.NfcCardResult
+import com.example.androidinfo.tests.PrintTestException
+import com.example.androidinfo.tests.PrinterTest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -52,7 +60,11 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -240,6 +252,83 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         liveRequests.trySend(Unit) // The GPS receiver may be allowed to start now.
     }
 
+    private val _nfcTest = MutableStateFlow<NfcTestState?>(null)
+
+    /** The NFC test in progress or its result; null when none is open. */
+    val nfcTest: StateFlow<NfcTestState?> = _nfcTest.asStateFlow()
+    private var nfcTimeout: Job? = null
+
+    /** [switchedOn] is whether there is an NFC adapter that is on. */
+    fun startNfcTest(switchedOn: Boolean) {
+        nfcTimeout?.cancel()
+        val attempt = (_nfcTest.value?.attempt ?: 0) + 1
+        if (!switchedOn) {
+            _nfcTest.value = NfcTestState(attempt, NfcTestState.Phase.SWITCHED_OFF)
+            return
+        }
+        AppLog.info("NFC test: waiting for a card")
+        val waiting = NfcTestState(attempt, NfcTestState.Phase.WAITING)
+        _nfcTest.value = waiting
+        nfcTimeout = viewModelScope.launch {
+            delay(NFC_WAIT)
+            if (_nfcTest.compareAndSet(waiting, waiting.copy(phase = NfcTestState.Phase.TIMED_OUT))) AppLog.info("NFC test: no card")
+        }
+    }
+
+    /** Called from the NFC thread. A card held up while another is shown is ignored. */
+    fun onNfcCard(card: NfcCardResult) {
+        val waiting = _nfcTest.value?.takeIf { it.phase == NfcTestState.Phase.WAITING } ?: return
+        // Never what the card said.
+        if (_nfcTest.compareAndSet(waiting, waiting.copy(phase = NfcTestState.Phase.READ, card = card))) AppLog.info("NFC test: card read")
+    }
+
+    fun closeNfcTest() {
+        nfcTimeout?.cancel()
+        _nfcTest.value = null
+    }
+
+    private val _printTest = MutableStateFlow<PrintTestState?>(null)
+
+    /** The test print in progress or its outcome. Held here so that rotating the screen does not print again. */
+    val printTest: StateFlow<PrintTestState?> = _printTest.asStateFlow()
+
+    fun startPrintTest(test: InfoAction.TestPrint) {
+        if (_printTest.value != null) return
+        val started = PrintTestState(test.name, test.image, PrintTestState.Stage.CONNECTING)
+        _printTest.value = started
+        // Never the printer's name or address.
+        val description = "Print test (${if (test.image) "image" else "text"}, ${if (test.target is PrinterTarget.Usb) "USB" else "Bluetooth"})"
+        viewModelScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.Default) {
+                    if (test.image) {
+                        PrinterTest.imageBytes(context, testPrintLines() + "Raster, ${EscPos.DOTS} dots wide")
+                    } else {
+                        EscPos.textTest(testPrintLines() + "Text, ${EscPos.COLUMNS} characters wide")
+                    }
+                }
+                PrinterTest.send(context, test.target, bytes) { _printTest.value = started.copy(stage = PrintTestState.Stage.SENDING) }
+                _printTest.value = started.copy(stage = PrintTestState.Stage.SENT)
+                AppLog.info("$description: sent, ${bytes.size} bytes")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val problem = (e as? PrintTestException)?.message ?: "Unexpected problem: ${e.javaClass.simpleName}"
+                _printTest.value = started.copy(stage = PrintTestState.Stage.FAILED, problem = problem)
+                AppLog.info("$description: $problem")
+            }
+        }
+    }
+
+    /** Has no effect while the print is still going out. */
+    fun closePrintTest() {
+        if (_printTest.value?.finished == true) _printTest.value = null
+    }
+
+    /** What every test print says under the logo. */
+    fun testPrintLines(): List<String> =
+        listOfNotNull("AndroidInfo test print", build.deviceName, SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()))
+
     /** Antenna positions from the same reading the NFC card was built from. */
     fun antennaData(): NfcAntennaData? = staticReadings.value?.nfc?.antenna
 
@@ -255,5 +344,6 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         private val LIVE_INTERVAL = 5.seconds
         private val RELOAD_DEBOUNCE = 500.milliseconds
+        private val NFC_WAIT = 30.seconds
     }
 }

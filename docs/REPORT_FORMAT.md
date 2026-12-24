@@ -116,7 +116,8 @@ that accepts text (mail, chat, notes). The text itself is always valid JSON.
 
 - **The Barcode scanner card** (`scanner`), on devices whose feature list names no scanner. It is the
   only card that can be missing.
-- **Button rows**, such as "Show antenna location".
+- **Button rows**, such as "Show antenna location" and the hardware tests, and groups that hold nothing
+  else. Test results are never in the report.
 - **Rows that do not apply to the Android version**, e.g. Wireless debugging before Android 11.
 
 Rows waiting for a permission are *not* left out: they appear with `"value": null` and

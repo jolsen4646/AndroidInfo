@@ -13,8 +13,23 @@ sealed interface InfoAction {
 
     data object ShowNfcAntenna : InfoAction
 
+    /** Waits for an NFC card and shows what it says. */
+    data object TestNfc : InfoAction
+
+    /** Sends a test print to one receipt printer: the logo as a raster [image], or as text. */
+    data class TestPrint(val name: String, val target: PrinterTarget, val image: Boolean) : InfoAction
+
+    /** Opens Android's print dialog with a test page. */
+    data object PrintTestPage : InfoAction
+
     /** Asks for one of the groups listed in AppPermissions.kt. */
     data class RequestPermission(val group: PermissionGroup) : InfoAction
+}
+
+/** How to reach a receipt printer. For connecting only: never shown or logged. */
+sealed interface PrinterTarget {
+    data class Bluetooth(val address: String) : PrinterTarget
+    data class Usb(val path: String) : PrinterTarget
 }
 
 enum class PermissionState {
