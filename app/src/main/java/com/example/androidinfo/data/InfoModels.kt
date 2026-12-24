@@ -30,6 +30,10 @@ sealed interface InfoAction {
         override val kind get() = "identify displays"
     }
 
+    data class TestPatterns(val displayId: Int) : DeviceTest {
+        override val kind get() = "patterns"
+    }
+
     /** Opens Android's print dialog with a test page. */
     data object PrintTestPage : InfoAction
 

@@ -218,9 +218,10 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
         }
         printTest?.let { PrintTestDialog(it, onClose = viewModel::closePrintTest) }
 
-        when (deviceTest) {
+        when (val test = deviceTest) {
             null -> Unit
             InfoAction.IdentifyDisplays -> IdentifyDisplays(onClose = viewModel::closeDeviceTest)
+            is InfoAction.TestPatterns -> PatternTest(test.displayId, onClose = viewModel::closeDeviceTest)
         }
 
         antennaOverlay?.let { data ->

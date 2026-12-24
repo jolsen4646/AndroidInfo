@@ -9,21 +9,42 @@ import android.view.Display
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
 import com.example.androidinfo.tests.IdentifyView
+import com.example.androidinfo.tests.PatternView
 import com.example.androidinfo.tests.SecondScreen
+import com.example.androidinfo.tests.TestPattern
 import com.example.androidinfo.tests.hideSystemBars
+import kotlinx.coroutines.delay
 import java.util.Locale
+
+private const val REFUSED = "This display does not take content from apps, so it cannot be tested."
+private const val GONE = "This display is no longer connected."
+private const val HINT_MS = 3_000L
 
 /** The number, name and resolution of every display, on each of them, until any one is touched. */
 @Composable
@@ -48,6 +69,88 @@ fun IdentifyDisplays(onClose: () -> Unit) {
             }
         }
     }
+}
+
+/** One pattern after another on display [displayId]; closes after the last. */
+@Composable
+fun PatternTest(displayId: Int, onClose: () -> Unit) {
+    val activity = LocalActivity.current ?: return
+    var pattern by rememberSaveable { mutableStateOf(TestPattern.BLACK) }
+    fun next() {
+        pattern = pattern.next() ?: return onClose()
+    }
+    if (displayId == activity.displayId()) {
+        BackHandler(onBack = onClose)
+        HideSystemBars(activity)
+        var hint by rememberSaveable { mutableStateOf(true) }
+        LaunchedEffect(Unit) {
+            delay(HINT_MS)
+            hint = false
+        }
+        Box(Modifier.fillMaxSize()) {
+            AndroidView(factory = { PatternView(it, ::next) }, update = { it.pattern = pattern }, modifier = Modifier.fillMaxSize())
+            if (hint) {
+                Text(
+                    "Tap for the next pattern. Back closes the test.",
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .safeDrawingPadding()
+                        .padding(24.dp)
+                        .background(Color.Black)
+                        .padding(8.dp),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    } else {
+        SecondScreenTest(
+            activity,
+            displayId,
+            title = "Test patterns",
+            text = "${pattern.title} (${pattern.ordinal + 1} of ${TestPattern.entries.size})\n\n${pattern.lookFor}.",
+            onClose = onClose,
+            onNext = ::next,
+            make = { PatternView(it, ::next) },
+            update = { it.pattern = pattern },
+        )
+    }
+}
+
+/** [make]'s View on another display, with the controls here, since that display may have no touch. */
+@Composable
+private fun <T : View> SecondScreenTest(
+    activity: Activity,
+    displayId: Int,
+    title: String,
+    text: String,
+    onClose: () -> Unit,
+    onNext: (() -> Unit)?,
+    make: (Context) -> T,
+    update: (T) -> Unit,
+) {
+    val display = connectedDisplays(activity).firstOrNull { it.displayId == displayId }
+    var refused by remember { mutableStateOf(false) }
+    var view by remember { mutableStateOf<T?>(null) }
+    if (display != null && !refused) {
+        OnSecondScreen(
+            activity,
+            display,
+            onBack = onClose,
+            onRefused = { refused = true },
+            make = { context -> make(context).also { view = it } },
+        )
+    }
+    LaunchedEffect(view, text) { view?.let(update) }
+    val problem = if (display == null) GONE else if (refused) REFUSED else null
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = { Text(problem ?: text) },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        dismissButton = { if (onNext != null && problem == null) TextButton(onClick = onNext) { Text("Next") } },
+    )
 }
 
 @Composable

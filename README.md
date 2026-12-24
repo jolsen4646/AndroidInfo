@@ -105,6 +105,8 @@ printer Android shows its own dialog.
 
 - **Identify displays** (Displays) shows each display's number, name and resolution on it, over a dimmed
   picture of what was there. It stays until any screen is touched.
+- **Test patterns** (Displays) fills one display with plain colours, gradients, a grid and one-pixel lines, for
+  finding faulty pixels, banding and cut-off edges. Tap for the next one.
 
 On a second display, such as a customer display, these need its consent to show content from apps. The buttons
 are then on the main screen. Android itself may explain how to leave full screen the first time.

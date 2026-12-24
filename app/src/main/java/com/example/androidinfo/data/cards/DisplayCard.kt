@@ -6,6 +6,7 @@ import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
+import android.content.pm.PackageManager
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.Surface
@@ -50,6 +51,7 @@ object DisplayCard {
             display.wideColorGamut?.let { row("Wide colour gamut") { it } }
             display.cutout?.let { row("Cutout") { it } }
             display.roundedCorners?.let { row("Rounded corners") { it } }
+            item(InfoItem("Test patterns", "Colours, gradients, grid and fine lines", action = InfoAction.TestPatterns(display.id)))
         }
 
     /** Null when the reported density cannot be used. Shared with the summary card, so the two agree. */
