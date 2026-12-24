@@ -46,7 +46,7 @@ enum class PermissionGroup(
     BLUETOOTH(
         key = "bluetooth",
         access = "Bluetooth",
-        unlocks = "Bluetooth device name and paired devices",
+        unlocks = "Bluetooth device name and paired devices, including built-in printers",
         // Before Android 12 the install-time BLUETOOTH permission covers this, so there is nothing to ask.
         permissions = listOf(AndroidPermission("android.permission.BLUETOOTH_CONNECT", minSdk = Api.S)),
     ),

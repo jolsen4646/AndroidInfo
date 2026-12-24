@@ -60,7 +60,8 @@ object BluetoothCard {
         )
     }
 
-    private fun describe(device: PairedDeviceSnapshot): String = listOfNotNull(
+    /** Its kind and radio, e.g. "Imaging · Classic". */
+    fun describe(device: PairedDeviceSnapshot): String = listOfNotNull(
         majorClass(device.majorClass),
         when (device.type) {
             1 -> "Classic" // BluetoothDevice.DEVICE_TYPE_CLASSIC

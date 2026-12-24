@@ -14,6 +14,8 @@ data class PairedDeviceSnapshot(
     val type: Int?,
     /** `BluetoothClass.Device.Major.*`: what kind of thing it is. */
     val majorClass: Int?,
+    /** `BluetoothClass.getDeviceClass()`: the major class plus the details within it. */
+    val deviceClass: Int? = null,
 )
 
 data class BluetoothSnapshot(
@@ -54,6 +56,7 @@ object BluetoothReader {
                             name = guarded { device.name },
                             type = guarded { device.type },
                             majorClass = guarded { device.bluetoothClass?.majorDeviceClass },
+                            deviceClass = guarded { device.bluetoothClass?.deviceClass },
                         )
                     }?.sortedBy { it.name?.lowercase().orEmpty() }
                 }

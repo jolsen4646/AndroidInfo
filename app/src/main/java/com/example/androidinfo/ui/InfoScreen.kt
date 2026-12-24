@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +77,7 @@ private fun openAppSettings(context: Context) {
 fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     val context = LocalContext.current
     val sections by viewModel.sections.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
     var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
 
@@ -139,25 +141,31 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                     CircularProgressIndicator()
                 }
             } else {
-                LazyColumn(
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = viewModel::refreshAll,
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(sections, key = { it.id }) { section ->
-                        SectionCard(
-                            section = section,
-                            expanded = section.id in expanded,
-                            onToggle = {
-                                expanded = if (section.id in expanded) expanded - section.id else expanded + section.id
-                            },
-                            onAction = { action ->
-                                when (action) {
-                                    InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
-                                    is InfoAction.RequestPermission -> request(listOf(action.group))
-                                }
-                            },
-                        )
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(sections, key = { it.id }) { section ->
+                            SectionCard(
+                                section = section,
+                                expanded = section.id in expanded,
+                                onToggle = {
+                                    expanded = if (section.id in expanded) expanded - section.id else expanded + section.id
+                                },
+                                onAction = { action ->
+                                    when (action) {
+                                        InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
+                                        is InfoAction.RequestPermission -> request(listOf(action.group))
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

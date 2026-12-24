@@ -21,6 +21,7 @@ import com.example.androidinfo.data.readers.NfcSnapshot
 import com.example.androidinfo.data.readers.PermissionsSnapshot
 import com.example.androidinfo.data.readers.PlatformSnapshot
 import com.example.androidinfo.data.readers.PowerSnapshot
+import com.example.androidinfo.data.readers.PrinterSnapshot
 import com.example.androidinfo.data.readers.SatelliteSnapshot
 import com.example.androidinfo.data.readers.SecuritySnapshot
 import com.example.androidinfo.data.readers.SensorSnapshot
@@ -69,6 +70,7 @@ data class StaticReadings(
     val location: LocationSnapshot?,
     val audio: AudioSnapshot?,
     val codecs: List<CodecSnapshot>?,
+    val printers: PrinterSnapshot?,
     val input: InputSnapshot?,
     val network: NetworkSnapshot?,
     /** Null also when the device has no telephony service; see `errors` to tell the two apart. */

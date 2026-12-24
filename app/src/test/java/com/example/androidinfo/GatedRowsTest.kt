@@ -15,6 +15,7 @@ import com.example.androidinfo.data.PermissionState.NOT_GRANTED
 import com.example.androidinfo.data.StaticReadings
 import com.example.androidinfo.data.cards.BluetoothCard
 import com.example.androidinfo.data.cards.Cards
+import com.example.androidinfo.data.cards.PrinterCard
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BluetoothSnapshot
 import com.example.androidinfo.data.readers.BuildInfo
@@ -28,6 +29,7 @@ import com.example.androidinfo.data.readers.NetworkSnapshot
 import com.example.androidinfo.data.readers.PairedDeviceSnapshot
 import com.example.androidinfo.data.readers.PermissionsSnapshot
 import com.example.androidinfo.data.readers.PositionSnapshot
+import com.example.androidinfo.data.readers.PrinterSnapshot
 import com.example.androidinfo.data.readers.SkySnapshot
 import com.example.androidinfo.data.readers.SubscriptionSnapshot
 import com.example.androidinfo.data.readers.WifiLinkSnapshot
@@ -94,7 +96,7 @@ class GatedRowsTest {
             system = null, features = features, displays = null, cameras = null, biometrics = null, security = null,
             nfc = null, gpu = null, sensors = null, wifi = null,
             location = LocationSnapshot(true, emptyList(), "Chip", 2025, null, null, null, if (hasLocation) position else null),
-            audio = null, codecs = null, input = null,
+            audio = null, codecs = null, input = null, printers = PrinterSnapshot(emptyList(), emptyList()),
             network = NetworkSnapshot(
                 active = link, others = emptyList(), activeMetered = false, dataSaver = 1,
                 wifi = WifiLinkSnapshot(
@@ -144,7 +146,7 @@ class GatedRowsTest {
             prompts(r, REQUEST_PHONE).map { it.first to it.second.label },
         )
         assertEquals(
-            listOf("bluetooth" to "Device name", "bluetooth" to "Paired devices"),
+            listOf("printers" to "Bluetooth printers", "bluetooth" to "Device name", "bluetooth" to "Paired devices"),
             prompts(r, REQUEST_BLUETOOTH).map { it.first to it.second.label },
         )
         assertEquals("Tap to allow location access", value(r, "location", "Position"))
@@ -177,7 +179,7 @@ class GatedRowsTest {
         val r = readings(phone = GRANTED)
         assertTrue(prompts(r, REQUEST_PHONE).isEmpty())
         assertEquals(4, prompts(r, REQUEST_LOCATION).size)
-        assertEquals(2, prompts(r, REQUEST_BLUETOOTH).size)
+        assertEquals(3, prompts(r, REQUEST_BLUETOOTH).size)
     }
 
     @Test
@@ -204,7 +206,7 @@ class GatedRowsTest {
     fun aBlockedPermissionSaysSoOnEveryRow() {
         val r = readings(location = BLOCKED, phone = BLOCKED, bluetooth = BLOCKED)
         val gated = items(r).filter { it.second.action?.permission == true }
-        assertEquals(8, gated.size)
+        assertEquals(9, gated.size)
         assertTrue(gated.all { it.second.value == "Blocked in Settings — tap to open" })
     }
 
@@ -234,7 +236,7 @@ class GatedRowsTest {
     fun aMissingPermissionReadingCountsAsNotGranted() {
         val r = readings()
         val unread = r.copy(static = r.static.copy(permissions = null))
-        assertEquals(8, items(unread).count { it.second.action?.permission == true })
+        assertEquals(9, items(unread).count { it.second.action?.permission == true })
     }
 
     @Test
@@ -252,6 +254,23 @@ class GatedRowsTest {
         assertEquals("Wearable", BluetoothCard.majorClass(0x0700))
         assertNull(BluetoothCard.majorClass(0x1F00))
         assertNull(BluetoothCard.majorClass(null))
+    }
+
+    @Test
+    fun printersAreFoundAmongPairedDevices() {
+        assertTrue(PrinterCard.isPrinter(PairedDeviceSnapshot("Inner Printer", 2, 0x1F00)))
+        assertTrue(PrinterCard.isPrinter(PairedDeviceSnapshot("TM-P20", 1, 0x0600, 0x0680)))
+        assertFalse(PrinterCard.isPrinter(PairedDeviceSnapshot("Scanner", 1, 0x0600, 0x0640)))
+        assertFalse(PrinterCard.isPrinter(PairedDeviceSnapshot("Buds", 3, 0x0400, 0x0404)))
+
+        val r = readings(bluetooth = GRANTED)
+        assertEquals("None paired", value(r, "printers", "Bluetooth printers"))
+        val off = r.copy(static = r.static.copy(bluetooth = r.static.bluetooth!!.copy(enabled = false, pairedDevices = null)))
+        assertEquals("Switch Bluetooth on to list them", value(off, "printers", "Bluetooth printers"))
+        val withPrinter = r.static.bluetooth.copy(pairedDevices = listOf(PairedDeviceSnapshot("InnerPrinter", 1, null)))
+        val found = r.copy(static = r.static.copy(bluetooth = withPrinter))
+        assertTrue(value(found, "printers", "InnerPrinter") != null)
+        assertNull(value(found, "printers", "Bluetooth printers"))
     }
 
     @Test

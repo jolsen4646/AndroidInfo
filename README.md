@@ -26,6 +26,7 @@ other card to open it.
 | Media codecs | Every video and audio decoder and encoder: format, hardware or software, maximum resolution and frame rate or channels and sample rate |
 | Input and haptics | Touchscreen and multi-touch level, every input device (touchscreen, stylus, keyboard, mouse, gamepad), built-in barcode scanner, vibrator capabilities |
 | Barcode scanner | Model of the built-in scanner. Shown only where the device's own feature list names one, since Android has no standard way to report it |
+| Printers | Document printing support and installed print services, USB printers; with permission: paired Bluetooth printers, which is how payment terminals commonly present a built-in receipt printer |
 | Biometrics | Fingerprint, face and iris hardware, enrolment status, strength class |
 | NFC | Presence, state, card-emulation support, antenna positions and an on-screen antenna locator |
 | Location | Location switch, GNSS chip model and year, frequency bands and dual-frequency support, GNSS capabilities, location providers; with permission: position and satellites |
@@ -42,6 +43,8 @@ Other behaviour:
 - **Live values** (CPU, memory, storage, battery, thermal state, uptime) refresh every 5 seconds while the app is in the foreground.
 - **Hot-plug**: displays, cameras, audio devices and input devices that are added or removed, and network
   changes, appear without restarting the app.
+- **Switches**: turning Bluetooth, NFC or location on or off, or plugging in a USB device, is picked up while the app is open.
+- **Pull down** at the top of the list to re-read everything at once.
 - **Units**: storage is shown in decimal units (1 GB = 1,000,000,000 bytes), as drives are sold and as
   Android Settings reports it; memory is shown in binary units (1 GB = 1024³ bytes), as RAM is sold.
 - **Copy**: long-press any row to copy its value.
@@ -67,7 +70,7 @@ button and the requests are all derived from it, and a unit test fails if the ma
 |---|---|
 | Location | Location: position and accuracy; satellites in view and used, per constellation (needs *precise*). Network: Wi-Fi network name and access-point address (needs *precise*) |
 | Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older; IMEI on Android 9 and older |
-| Nearby devices (Android 12+) | Bluetooth: device name, paired devices |
+| Nearby devices (Android 12+) | Bluetooth: device name, paired devices. Printers: paired Bluetooth printers |
 
 - If you choose *approximate* location, Position is shown and the rows needing precise location keep
   their prompt; tapping one offers the upgrade.

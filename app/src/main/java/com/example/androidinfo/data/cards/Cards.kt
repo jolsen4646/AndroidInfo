@@ -56,6 +56,9 @@ object Cards {
             card(r, "codecs", "Media codecs", static.codecs) { CodecCard.section(it) },
             card(r, "input", "Input and haptics", static.input) { InputCard.section(it, static.features, build) },
             ScannerCard.section(static.features),
+            card(r, PrinterCard.ID, PrinterCard.TITLE, static.printers) {
+                PrinterCard.section(it, static.bluetooth, gates, static.features)
+            },
             card(r, "biometrics", "Biometrics", static.biometrics) {
                 BiometricCard.section(it, static.security, static.features, build)
             },

@@ -1,10 +1,17 @@
 package com.example.androidinfo.ui
 
+import android.annotation.SuppressLint
 import android.app.Application
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.camera2.CameraManager
 import android.hardware.display.DisplayManager
 import android.hardware.input.InputManager
+import android.hardware.usb.UsbManager
+import android.location.LocationManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -12,6 +19,8 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkRequest
+import android.nfc.NfcAdapter
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -37,6 +46,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -55,6 +65,11 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     /** Readings that only change on hardware or settings events; retaken on [refresh]. */
     private val staticReadings = MutableStateFlow<StaticReadings?>(null)
     private val reloadRequests = Channel<Unit>(Channel.CONFLATED)
+
+    private val _refreshing = MutableStateFlow(false)
+
+    /** True from [refreshAll] until its readings have been taken. */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
     /** Set by the screen; the GPS receiver runs only while this is true and the app is in front. */
     @Volatile private var locationCardOpen = false
@@ -135,14 +150,21 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = refresh()
     }
 
+    /** Bluetooth, NFC or location switched on or off, or a USB device plugged in or out, with the app still in front. */
+    private val switchReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refresh()
+    }
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             for (request in reloadRequests) {
+                val byHand = _refreshing.value
                 val started = SystemClock.elapsedRealtime()
                 val readings = Readers.static(context)
                 staticReadings.value = readings
                 AppLog.debug("Static readings taken in ${SystemClock.elapsedRealtime() - started} ms; failed readers: ${readings.errors.keys}")
                 delay(RELOAD_DEBOUNCE) // Display events arrive in bursts (e.g. on rotation).
+                if (byHand) _refreshing.value = false // After the pause, so that the spinner is seen.
             }
         }
         refresh()
@@ -152,11 +174,40 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         inputManager.registerInputDeviceListener(inputListener, mainHandler)
         // Needs ACCESS_NETWORK_STATE, which is granted at install; guarded in case a device refuses.
         guarded { connectivityManager.registerNetworkCallback(NetworkRequest.Builder().build(), networkCallback) }
+        registerSwitchReceiver()
+    }
+
+    /**
+     * Exported, because Android sends these from its Bluetooth and NFC processes, which a
+     * non-exported receiver would not hear. Only the system may send them, and all they do is
+     * cause a re-read.
+     */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag") // The flag exists only from API 33.
+    private fun registerSwitchReceiver() {
+        val switches = IntentFilter().apply {
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED)
+            addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
+            addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+            addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(switchReceiver, switches, Context.RECEIVER_EXPORTED)
+        } else {
+            context.registerReceiver(switchReceiver, switches)
+        }
     }
 
     /** Retakes the static readings. Called on resume, since settings may have changed. */
     fun refresh() {
         reloadRequests.trySend(Unit)
+    }
+
+    /** Retakes every reading, live ones included. For the user's pull-to-refresh. */
+    fun refreshAll() {
+        _refreshing.value = true
+        refresh()
+        liveRequests.trySend(Unit)
     }
 
     fun setLocationCardOpen(open: Boolean) {
@@ -193,6 +244,7 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     fun antennaData(): NfcAntennaData? = staticReadings.value?.nfc?.antenna
 
     override fun onCleared() {
+        guarded { context.unregisterReceiver(switchReceiver) }
         displayManager.unregisterDisplayListener(displayListener)
         cameraManager.unregisterAvailabilityCallback(cameraCallback)
         audioManager.unregisterAudioDeviceCallback(audioCallback)

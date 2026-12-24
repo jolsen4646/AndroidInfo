@@ -31,10 +31,14 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
-    <!-- Lets the app see whether these two packages are installed, and their versions. Not a permission. -->
+    <!-- Lets the app see whether these two packages are installed, and their versions, and which print
+         services there are. Not a permission. -->
     <queries>
         <package android:name="com.google.android.gms" />
         <package android:name="com.google.android.apps.stargate" />
+        <intent>
+            <action android:name="android.printservice.PrintService" />
+        </intent>
     </queries>
 
     <application

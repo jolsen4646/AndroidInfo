@@ -42,6 +42,7 @@ object Readers {
             location = log.read("location") { LocationReader.read(context) },
             audio = log.read("audio") { AudioReader.read(context) },
             codecs = log.read("codecs") { CodecReader.read() },
+            printers = log.read("printers") { PrinterReader.read(context) },
             input = log.read("input") { InputReader.read(context) },
             network = log.read("network") { NetworkReader.read(context) },
             cellular = log.read("cellular") { CellularReader.read(context) },
