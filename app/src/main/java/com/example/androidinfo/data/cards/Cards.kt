@@ -50,7 +50,7 @@ object Cards {
             card(r, "gpu", "GPU", static.gpu) { GpuCard.section(it, static.features, build) },
             card(r, "memory", "Memory", live.memory) { MemoryCard.section(it) },
             card(r, "storage", "Storage", live.storage) { StorageCard.section(it) },
-            card(r, "displays", "Displays", static.displays) { DisplayCard.section(it) },
+            card(r, "displays", "Displays", static.displays) { DisplayCard.section(it, static.features) },
             card(r, "cameras", "Cameras", static.cameras) { CameraCard.section(it) },
             card(r, "audio", "Audio", static.audio) { AudioCard.section(it, static.features, build) },
             card(r, "codecs", "Media codecs", static.codecs) { CodecCard.section(it) },

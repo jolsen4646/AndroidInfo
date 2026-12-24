@@ -123,7 +123,7 @@ class BasicsCardTest {
     @Test
     fun displaySize_isNotGuessedFromUnusableDensities() {
         fun size(display: DisplaySnapshot) =
-            DisplayCard.section(listOf(display)).groups.single().items.first { it.label == "Physical size" }.value
+            DisplayCard.section(listOf(display), null).groups.first().items.first { it.label == "Physical size" }.value
 
         // A USB customer screen: a virtual display whose xdpi/ydpi are only its nominal density.
         val virtual = display.copy(id = 2, widthPx = 1280, heightPx = 800, densityDpi = 160, xdpi = 160f, ydpi = 160f)

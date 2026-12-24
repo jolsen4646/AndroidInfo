@@ -87,6 +87,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val nfcTest by viewModel.nfcTest.collectAsStateWithLifecycle()
     val printTest by viewModel.printTest.collectAsStateWithLifecycle()
+    val deviceTest by viewModel.deviceTest.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
     var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
 
@@ -142,7 +143,10 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     // NFC, biometric enrolment and similar can change while the app is in the background.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
-        onPauseOrDispose { }
+        onPauseOrDispose {
+            // Leaving the app ends a test; rotating the screen does not.
+            if (activity?.isChangingConfigurations != true) viewModel.closeDeviceTest()
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -196,6 +200,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                                     when (action) {
                                         InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
                                         InfoAction.TestNfc -> startNfcTest()
+                                        is InfoAction.DeviceTest -> viewModel.openDeviceTest(action)
                                         is InfoAction.TestPrint -> viewModel.startPrintTest(action)
                                         InfoAction.PrintTestPage -> activity?.let { DocumentTestPage.print(it, viewModel.testPrintLines()) }
                                         is InfoAction.RequestPermission -> request(listOf(action.group))
@@ -212,6 +217,11 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
             NfcTestDialog(it, onCard = viewModel::onNfcCard, onAgain = ::startNfcTest, onClose = viewModel::closeNfcTest)
         }
         printTest?.let { PrintTestDialog(it, onClose = viewModel::closePrintTest) }
+
+        when (deviceTest) {
+            null -> Unit
+            InfoAction.IdentifyDisplays -> IdentifyDisplays(onClose = viewModel::closeDeviceTest)
+        }
 
         antennaOverlay?.let { data ->
             NfcAntennaOverlay(data = data, onDismiss = { antennaOverlay = null })

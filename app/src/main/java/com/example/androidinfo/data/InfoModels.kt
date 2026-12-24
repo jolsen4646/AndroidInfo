@@ -19,6 +19,17 @@ sealed interface InfoAction {
     /** Sends a test print to one receipt printer: the logo as a raster [image], or as text. */
     data class TestPrint(val name: String, val target: PrinterTarget, val image: Boolean) : InfoAction
 
+    /** A test that takes over the screen, or shows a dialog, until it is closed. One runs at a time. */
+    sealed interface DeviceTest : InfoAction {
+        /** For the log. */
+        val kind: String
+    }
+
+    /** Shows on every display which one it is. */
+    data object IdentifyDisplays : DeviceTest {
+        override val kind get() = "identify displays"
+    }
+
     /** Opens Android's print dialog with a test page. */
     data object PrintTestPage : InfoAction
 

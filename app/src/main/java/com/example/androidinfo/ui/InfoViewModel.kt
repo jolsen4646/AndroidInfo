@@ -323,6 +323,20 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         _nfcTest.value = null
     }
 
+    private val _deviceTest = MutableStateFlow<InfoAction.DeviceTest?>(null)
+
+    /** The test that is open. Held here so that it stays open when the screen is rotated. */
+    val deviceTest: StateFlow<InfoAction.DeviceTest?> = _deviceTest.asStateFlow()
+
+    fun openDeviceTest(test: InfoAction.DeviceTest) {
+        AppLog.info("Test opened: ${test.kind}")
+        _deviceTest.value = test
+    }
+
+    fun closeDeviceTest() {
+        _deviceTest.value = null
+    }
+
     private val _printTest = MutableStateFlow<PrintTestState?>(null)
 
     /** The test print in progress or its outcome. Held here so that rotating the screen does not print again. */

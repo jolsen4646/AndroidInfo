@@ -98,10 +98,16 @@ and anyone who connects the device over USB can read it.
 
 ## Hardware tests
 
-Tests that show the hardware works, not only that it is declared. They are in the NFC and Printers cards.
+Tests that show the hardware works, not only that it is declared. Each is in the card of the hardware it tests.
 Nothing runs until you tap it, and no extra permission is
 needed: a Bluetooth printer uses the Bluetooth access the Printers card already asks for, and for a USB
 printer Android shows its own dialog.
+
+- **Identify displays** (Displays) shows each display's number, name and resolution on it, over a dimmed
+  picture of what was there. It stays until any screen is touched.
+
+On a second display, such as a customer display, these need its consent to show content from apps. The buttons
+are then on the main screen. Android itself may explain how to leave full screen the first time.
 
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
   size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys
@@ -202,8 +208,8 @@ app/src/main/java/com/example/androidinfo/
   data/readers/          one reader per area; the only code that touches the system
   data/cards/            one card per section; pure formatting of readings, plus Cards.build
   nfc/                   antenna position to screen coordinate mapping
-  tests/                 hardware tests started by a tap: NFC card, receipt printer, document page
-  ui/                    screen, rows, antenna overlay, test dialogs, view model, report export, theme
+  tests/                 hardware tests started by a tap: displays, NFC card, receipt printer, document page
+  ui/                    screen, rows, antenna overlay, test screens and dialogs, view model, report export, theme
 app/src/test/            unit tests for the antenna mapping, /proc/cpuinfo parsing, formatters,
                          the storage total, the Basics card, the permission-row rule, the naming helpers (GNSS bands, codecs,
                          input kinds, patch age), the test print bytes and NDEF decoding, and the rule that cards stay pure

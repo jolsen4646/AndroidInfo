@@ -1,23 +1,28 @@
 package com.example.androidinfo.data.cards
 
 import com.example.androidinfo.data.Formatters
+import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoGroup
+import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.Surface
 import com.example.androidinfo.data.readers.DisplaySnapshot
+import com.example.androidinfo.data.readers.FeaturesSnapshot
 import java.util.Locale
 
 object DisplayCard {
-    fun section(displays: List<DisplaySnapshot>): InfoSection = InfoSection(
+    fun section(displays: List<DisplaySnapshot>, features: FeaturesSnapshot?): InfoSection = InfoSection(
         id = "displays",
         title = "Displays",
-        groups = displays.map(::displayGroup),
+        groups = displays.map { displayGroup(it, features) } + group("All displays") {
+            item(InfoItem("Identify displays", "Shows each display's number on it", action = InfoAction.IdentifyDisplays))
+        },
     )
 
-    private fun displayGroup(display: DisplaySnapshot): InfoGroup =
+    private fun displayGroup(display: DisplaySnapshot, features: FeaturesSnapshot?): InfoGroup =
         group("Display ${display.id}: ${display.name}") {
             row("Resolution") { "${display.widthPx} × ${display.heightPx} px" }
             row("Pixel density") { "${display.densityDpi} dpi (${densityBucket(display.densityDpi)})" }
