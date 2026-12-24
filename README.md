@@ -32,7 +32,7 @@ other card to open it.
 | NFC | Presence, state, card-emulation support, antenna positions and an on-screen antenna locator |
 | Location | Location switch, GNSS chip model and year, frequency bands and dual-frequency support, GNSS capabilities, location providers; with permission: position and satellites |
 | Network | Active connection type, internet access, metered state, data saver, IP addresses, gateway, DNS, private DNS, MTU, Wi-Fi band, generation, link speed and signal; with permission: Wi-Fi name and access point |
-| Cellular / SIM | Phone type, voice/SMS/data capability, SIM slots and state, SIM carrier and country, network operator, network type, signal strength, roaming, eSIM; with permission: phone number and per-SIM details |
+| Cellular / SIM | Phone type, voice/SMS/data capability, SIM slots and state, SIM carrier and country, network operator, network type, signal strength, roaming, eSIM; with permission: phone number, per-SIM details, and the IMEI on Android 9 and older |
 | Bluetooth | Presence, on/off, Low Energy features; with permission: device name and paired devices |
 | Connectivity | Wi-Fi, Bluetooth, telephony, UWB, USB and infrared support; what little Android reveals about satellite messaging |
 | Battery | Level, status, health, temperature, voltage, technology, capacity, cycle count; thermal status and headroom; battery saver and doze state |
@@ -87,7 +87,7 @@ Granted without asking (install-time permissions): `NFC`, `USE_BIOMETRIC`, `ACCE
 older).
 
 The app itself sends nothing over the network. The **shared report** (JSON) contains whatever the cards
-show: always the device's IP addresses, DNS servers and SIM carrier, and, for permissions you have
+show: always the device's IP addresses, DNS servers, SIM carrier and attached USB devices, and, for permissions you have
 allowed, your position, Wi-Fi network name, phone number, IMEI (Android 9 and older) and paired device names. Rows still waiting
 for a permission are listed without a value, marked with the permission they need. Read it before
 passing it on.

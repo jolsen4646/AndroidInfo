@@ -78,7 +78,7 @@ that accepts text (mail, chat, notes). The text itself is always valid JSON.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string | Stable identifier, unique in the document: `basics`, `device`, `os`, `location`, `network`, `cellular`, `bluetooth`, … Prefer it to `title` for lookups. |
+| `id` | string | Stable identifier, unique in the document: `basics`, `device`, `os`, `location`, `network`, `cellular`, `bluetooth`, `printers`, `usb`, … Prefer it to `title` for lookups. |
 | `title` | string | The heading shown in the app. Some carry a count, e.g. `Sensors (16)`. |
 | `groups` | array | The card's groups, in display order. |
 
@@ -125,13 +125,18 @@ Rows waiting for a permission are *not* left out: they appear with `"value": nul
 ## What a consumer should not assume
 
 - **Labels are not unique within a card.** The same label can appear in two groups (Cellular / SIM
-  has `Country` under both `SIM` and `Registered network`). Key a row by card `id` + group `title`
-  + `label`.
+  has `Country` under both `SIM` and `Registered network`). Card `id` + group `title`
+  + `label` identifies most rows, but not where labels or group titles come from the hardware: two
+  identical USB devices give two groups with the same title, and two unnamed hubs give two `USB hub`
+  rows in one group. Go through all the groups and rows of such a card instead of taking the first match.
 - **Labels, group titles and value wording can change** between app versions without a new
   `formatVersion`; card `id`s and the field names above will not.
-- **Some labels are data**, e.g. sensor names, codec names, paired Bluetooth device names.
+- **Some labels and group titles are data**, e.g. sensor names, codec names, paired Bluetooth device
+  names, and the USB card's group titles, which are product names.
 - **A reading can be marked as improbable**: battery and temperature values that can hardly be true keep
   the device's value, followed by ` (improbable reading)`, e.g. `-40.0 °C (improbable reading)`.
+- **The USB list may be incomplete.** Some makers hide built-in USB devices from ordinary apps, and
+  nothing in the report can show that.
 - **Live values are a snapshot** of the moment in `generatedAt` (battery level, CPU frequency,
   memory, satellites).
 
@@ -150,6 +155,8 @@ row("network", "Wi-Fi link", "Network name");  // { value: null, needsPermission
 
 ## Privacy
 
-The report contains whatever the cards show. Always: IP addresses, DNS servers, SIM carrier. Only
+The report contains whatever the cards show. Always: IP addresses, DNS servers, SIM carrier,
+attached USB devices (names and IDs, never serial numbers). Only
 after the user has allowed the matching permission: position, Wi-Fi network name and access-point
-address, phone number, IMEI (Android 9 and older), paired Bluetooth device names. Treat a received report accordingly.
+address, phone number, IMEI (Android 9 and older), paired Bluetooth device names
+(printers among them also appear in the Printers card). Treat a received report accordingly.
