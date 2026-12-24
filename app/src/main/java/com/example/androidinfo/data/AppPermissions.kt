@@ -64,6 +64,7 @@ enum class InstallPermission(val permission: AndroidPermission, val purpose: Str
     WIFI_STATE(AndroidPermission("android.permission.ACCESS_WIFI_STATE"), "Wi-Fi band, link speed, signal"),
     BASIC_PHONE_STATE(AndroidPermission("android.permission.READ_BASIC_PHONE_STATE", minSdk = Api.T), "Network type on Android 13 and later"),
     BLUETOOTH_LEGACY(AndroidPermission("android.permission.BLUETOOTH", maxSdk = Api.R), "Bluetooth name and paired devices up to Android 11"),
+    VIBRATE(AndroidPermission("android.permission.VIBRATE"), "Vibration test"),
 }
 
 /*

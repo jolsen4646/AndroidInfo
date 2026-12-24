@@ -87,7 +87,7 @@ button and the requests are all derived from it, and a unit test fails if the ma
 
 Granted without asking (install-time permissions): `NFC`, `USE_BIOMETRIC`, `ACCESS_NETWORK_STATE`,
 `ACCESS_WIFI_STATE`, `READ_BASIC_PHONE_STATE` (Android 13+: network type), `BLUETOOTH` (Android 11 and
-older).
+older), `VIBRATE` (the vibration test).
 
 The app itself sends nothing over the network. The **shared or saved report** (JSON) contains whatever the cards
 show: always the device's IP addresses, DNS servers, SIM carrier and attached USB devices, and, for permissions you have
@@ -113,6 +113,7 @@ printer Android shows its own dialog.
   are then on the main screen. Android itself may explain how to leave full screen the first time.
 - **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
   set, and names the output Android used.
+- **Vibration test** (Input and haptics) vibrates once for half a second.
 
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
   size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys

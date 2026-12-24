@@ -43,6 +43,9 @@ sealed interface InfoAction {
         override val kind get() = "speaker"
     }
 
+    /** Vibrates once, straight away. */
+    data object TestVibration : InfoAction
+
     /** Opens Android's print dialog with a test page. */
     data object PrintTestPage : InfoAction
 

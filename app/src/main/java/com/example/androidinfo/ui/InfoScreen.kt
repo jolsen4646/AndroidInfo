@@ -60,12 +60,16 @@ import com.example.androidinfo.data.cards.Cards
 import com.example.androidinfo.nfc.NfcAntennaData
 import com.example.androidinfo.tests.DocumentTestPage
 import com.example.androidinfo.tests.NfcCardTest
+import com.example.androidinfo.tests.VibrationTest
 
 /** Only the summary card starts open; every detail card opens on tap. */
 private val EXPANDED_BY_DEFAULT = listOf("basics")
 
 /** A permission dialog cannot be answered this fast, so a quicker refusal means none was shown. */
 private const val NO_DIALOG_MS = 400L
+
+private const val VIBRATING = "Vibrating. If you feel nothing, check the vibration setting."
+private const val NO_VIBRATION = "Android did not allow the vibration"
 
 private fun openAppSettings(context: Context) {
     AppLog.info("Opening this app's page in Settings")
@@ -201,6 +205,10 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                                         InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
                                         InfoAction.TestNfc -> startNfcTest()
                                         is InfoAction.DeviceTest -> viewModel.openDeviceTest(action)
+                                        InfoAction.TestVibration -> {
+                                            val started = VibrationTest.run(context)
+                                            Toast.makeText(context, if (started) VIBRATING else NO_VIBRATION, Toast.LENGTH_SHORT).show()
+                                        }
                                         is InfoAction.TestPrint -> viewModel.startPrintTest(action)
                                         InfoAction.PrintTestPage -> activity?.let { DocumentTestPage.print(it, viewModel.testPrintLines()) }
                                         is InfoAction.RequestPermission -> request(listOf(action.group))
