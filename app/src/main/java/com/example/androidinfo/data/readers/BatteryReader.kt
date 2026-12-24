@@ -31,7 +31,7 @@ data class BatterySnapshot(
         get() = if (level != null && scale != null && scale > 0) level * 100 / scale else null
 }
 
-/** Reads battery state from the sticky battery broadcast. Polled once a second. */
+/** Reads battery state from the sticky battery broadcast. Polled with the live readings. */
 object BatteryReader {
     fun read(context: Context): BatterySnapshot {
         // A null receiver just returns the current sticky broadcast.

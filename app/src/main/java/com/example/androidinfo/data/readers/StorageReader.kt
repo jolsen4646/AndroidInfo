@@ -85,7 +85,7 @@ data class StorageSnapshot(
     }
 }
 
-/** Reads storage devices and volumes. Polled once a second so hot-plugged media appears. */
+/** Reads storage devices and volumes. Polled with the live readings so hot-plugged media appears. */
 object StorageReader {
     fun read(context: Context): StorageSnapshot {
         val capacitySupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O

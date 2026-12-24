@@ -36,14 +36,14 @@ data class CpuSnapshot(
 )
 
 /**
- * CPU identity, topology and a live load figure. Polled once a second.
+ * CPU identity, topology and a live load figure. Polled with the live readings.
  *
  * True utilization needs /proc/stat, which apps have not been able to read since Android 8.
  * Where it is blocked the load shown is an estimate: each core's current frequency as a share
  * of its min–max range.
  */
 /**
- * Reads CPU identity, topology and load. Polled once a second.
+ * Reads CPU identity, topology and load. Polled with the live readings.
  *
  * True utilization needs /proc/stat, which apps have not been able to read since Android 8.
  * Where it is blocked the card shows an estimate from each core's current frequency.

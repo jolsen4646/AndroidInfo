@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -55,17 +56,20 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     private val staticReadings = MutableStateFlow<StaticReadings?>(null)
     private val reloadRequests = Channel<Unit>(Channel.CONFLATED)
 
-    /** Readings with moving values, taken every second while the UI is collecting. */
     /** Set by the screen; the GPS receiver runs only while this is true and the app is in front. */
     @Volatile private var locationCardOpen = false
 
+    /** Cuts the wait for the next live reading short, when something has just made it worth taking. */
+    private val liveRequests = Channel<Unit>(Channel.CONFLATED)
+
+    /** Readings with moving values, taken every [LIVE_INTERVAL] while the UI is collecting. */
     private val liveReadings: Flow<LiveReadings> = flow {
         try {
             while (true) {
                 // Satellites are only reported while the receiver is on, so it follows the Location card.
                 SatelliteSkyReader.setActive(context, locationCardOpen)
                 emit(Readers.live(context, build))
-                delay(LIVE_INTERVAL)
+                withTimeoutOrNull(LIVE_INTERVAL) { liveRequests.receive() }
             }
         } finally {
             // The screen stopped collecting (app in the background): never leave the receiver on.
@@ -156,7 +160,9 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setLocationCardOpen(open: Boolean) {
+        if (locationCardOpen == open) return
         locationCardOpen = open
+        liveRequests.trySend(Unit) // Starts or stops the GPS receiver now.
     }
 
     /** What to ask Android for to unlock [groups]. Empty when this Android version needs no dialog for them. */
@@ -180,6 +186,7 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         refresh()
+        liveRequests.trySend(Unit) // The GPS receiver may be allowed to start now.
     }
 
     /** Antenna positions from the same reading the NFC card was built from. */
@@ -194,7 +201,7 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private val LIVE_INTERVAL = 1.seconds
+        private val LIVE_INTERVAL = 5.seconds
         private val RELOAD_DEBOUNCE = 500.milliseconds
     }
 }

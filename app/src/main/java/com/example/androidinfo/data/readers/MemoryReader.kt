@@ -23,7 +23,7 @@ data class MemorySnapshot(
     val usedFraction: Float? get() = if (totalBytes > 0) usedBytes.toFloat() / totalBytes else null
 }
 
-/** Reads RAM capacity and usage. Polled once a second. */
+/** Reads RAM capacity and usage. Polled with the live readings. */
 object MemoryReader {
     fun read(context: Context): MemorySnapshot {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager

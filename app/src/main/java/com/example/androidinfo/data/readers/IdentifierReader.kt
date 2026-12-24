@@ -60,7 +60,7 @@ object IdentifierReader {
             } else {
                 null
             },
-            imei = telephony?.let { text(guarded { imei(it) }) },
+            imei = telephony?.let { CellularReader.imeis(it, slots = 1).firstOrNull() },
             simSerial = telephony?.let { text(guarded { simSerial(it) }) },
             wifiMac = guarded { wifiMac() },
             socSerial = text(SysFs.readTextOrNull("/sys/devices/soc0/serial_number")),
@@ -76,11 +76,6 @@ object IdentifierReader {
     }
 
     private fun text(value: String?): String? = value?.trim()?.ifEmpty { null }
-
-    @SuppressLint("MissingPermission") // Only called once the Phone permission is granted.
-    @Suppress("DEPRECATION") // deviceId is the only call before API 26; both work only below Android 10.
-    private fun imei(telephony: TelephonyManager): String? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) telephony.imei else telephony.deviceId
 
     // Lint names the privileged permission Android 10 demands; this runs only below Android 10,
     // where the ordinary Phone permission is enough, and only once that is granted.

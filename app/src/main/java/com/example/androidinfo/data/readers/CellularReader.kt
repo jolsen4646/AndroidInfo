@@ -11,7 +11,7 @@ import com.example.androidinfo.data.guarded
 
 /**
  * What the telephony service tells an app. Most needs no permission; the last fields need
- * phone access, which the user grants by tapping a row. IMEI is closed to all ordinary apps.
+ * phone access, which the user grants by tapping a row.
  */
 data class CellularSnapshot(
     /** A `TelephonyManager.PHONE_TYPE_*` value. */
@@ -55,6 +55,8 @@ data class CellularSnapshot(
     /** The rest need phone access; null without it. */
     val phoneNumber: String?,
     val subscriptions: List<SubscriptionSnapshot>?,
+    /** One per SIM slot. Always empty from Android 10, which closed it to ordinary apps. */
+    val imeis: List<String> = emptyList(),
 )
 
 /** One active SIM, physical or eSIM. */
@@ -71,6 +73,8 @@ data class SubscriptionSnapshot(
 /** Every gated call is made only after its permission is checked; lint cannot follow that through `phone`. */
 @SuppressLint("MissingPermission")
 object CellularReader {
+    private const val IMEI_LENGTH = 15
+
     /** Null when the device has no telephony service at all. */
     fun read(context: Context): CellularSnapshot? {
         val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return null
@@ -120,7 +124,19 @@ object CellularReader {
             },
             phoneNumber = if (phone) subscriptions?.firstNotNullOfOrNull { it.number } ?: guarded { lineNumber(telephony) } else null,
             subscriptions = subscriptions,
+            imeis = if (phone) imeis(telephony, modems) else emptyList(),
         )
+    }
+
+    /** The IMEI of each SIM slot. Needs phone access, and works only before Android 10. */
+    // HardwareIds: shown only after the user taps the row and allows phone access; never logged.
+    @SuppressLint("HardwareIds")
+    @Suppress("DEPRECATION") // getDeviceId is the only call before API 26.
+    fun imeis(telephony: TelephonyManager, slots: Int?): List<String> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return emptyList()
+        return (0 until (slots ?: 1).coerceAtLeast(1)).mapNotNull { slot ->
+            guarded { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) telephony.getImei(slot) else telephony.getDeviceId(slot) }
+        }.filter { it.length == IMEI_LENGTH }.distinct() // A CDMA phone's getDeviceId is a 14-character MEID instead.
     }
 
     // HardwareIds: the number is shown only after the user taps the row and allows phone access.

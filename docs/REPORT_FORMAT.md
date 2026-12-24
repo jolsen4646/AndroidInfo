@@ -150,4 +150,4 @@ row("network", "Wi-Fi link", "Network name");  // { value: null, needsPermission
 
 The report contains whatever the cards show. Always: IP addresses, DNS servers, SIM carrier. Only
 after the user has allowed the matching permission: position, Wi-Fi network name and access-point
-address, phone number, paired Bluetooth device names. Treat a received report accordingly.
+address, phone number, IMEI (Android 9 and older), paired Bluetooth device names. Treat a received report accordingly.

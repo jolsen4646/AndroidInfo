@@ -37,7 +37,7 @@ enum class PermissionGroup(
     PHONE(
         key = "phone",
         access = "phone",
-        unlocks = "Phone number, per-SIM details, network type on Android 12 and older",
+        unlocks = "Phone number, per-SIM details, network type on Android 12 and older, IMEI on Android 9 and older",
         permissions = listOf(
             AndroidPermission("android.permission.READ_PHONE_STATE"),
             AndroidPermission("android.permission.READ_PHONE_NUMBERS", minSdk = Api.O),
@@ -90,8 +90,8 @@ enum class InstallPermission(val permission: AndroidPermission, val purpose: Str
  *       unlocks = "Phone number, per-SIM details, network type on Android 12 and older, " +
  *           "IMEI and SIM serial on Android 9 and older",
  *
- * Also when turning it on: remove the "Identifiers" group (the IMEI note) from
- * data/cards/CellularCard.kt, since this card says the same thing; add the card to the README's
+ * Also when turning it on: remove the "Identifiers" group (the IMEI row) from
+ * data/cards/CellularCard.kt, since this card shows the same thing; add the card to the README's
  * table and privacy section; and add `identifiers` to the card ids and privacy section of
  * docs/REPORT_FORMAT.md.
  */

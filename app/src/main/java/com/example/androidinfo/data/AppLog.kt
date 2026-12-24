@@ -11,7 +11,7 @@ import java.util.Collections
  * Rules:
  * - Never pass a value that was read from the device (position, numbers, names, addresses,
  *   identifiers). Log what was attempted, where, and the exception; nothing else.
- * - Failures repeat every second with the live readings, so each distinct one is logged once.
+ * - Failures repeat with every live reading, so each distinct one is logged once.
  *
  * It writes nowhere until [sink] is set (MainActivity points it at Android's log), which keeps
  * the pure formatting code and the unit tests free of Android.

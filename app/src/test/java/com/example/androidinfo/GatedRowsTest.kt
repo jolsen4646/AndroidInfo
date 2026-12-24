@@ -108,6 +108,7 @@ class GatedRowsTest {
                 dataNetworkType = if (hasPhone || apiLevel >= 33) 20 else null,
                 phoneNumber = if (hasPhone) "NUMBER-1" else null,
                 subscriptions = if (hasPhone) listOf(SubscriptionSnapshot(0, "SIM", "Carrier", "us", false, "NUMBER-1")) else null,
+                imeis = if (oldPhone) listOf("IMEI-1") else emptyList(),
             ),
             platform = null, satellite = null,
             bluetooth = BluetoothSnapshot(
@@ -213,6 +214,20 @@ class GatedRowsTest {
         val old = readings(apiLevel = 31)
         assertEquals("Tap to allow phone access", value(old, "cellular", "Network type"))
         assertEquals("5G (NR)", value(readings(phone = GRANTED, apiLevel = 31), "cellular", "Network type"))
+    }
+
+    @Test
+    fun imeiIsShownBeforeAndroid10AndExplainedOtherwise() {
+        assertEquals("Tap to allow phone access", value(readings(apiLevel = 28), "cellular", "IMEI"))
+        val open = readings(phone = GRANTED, apiLevel = 28)
+        assertEquals("IMEI-1", value(open, "cellular", "IMEI"))
+        val none = open.copy(static = open.static.copy(cellular = open.static.cellular!!.copy(imeis = emptyList())))
+        assertEquals("Not reported by this device", value(none, "cellular", "IMEI"))
+
+        // From Android 10 no permission helps, so there is no prompt.
+        assertTrue(value(readings(apiLevel = 29), "cellular", "IMEI")!!.startsWith("Not available: since Android 10"))
+        val noRadio = open.copy(static = open.static.copy(features = FeaturesSnapshot(emptyMap())))
+        assertTrue(value(noRadio, "cellular", "IMEI")!!.startsWith("None: only devices with a cellular radio"))
     }
 
     @Test

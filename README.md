@@ -39,7 +39,7 @@ other card to open it.
 
 Other behaviour:
 
-- **Live values** (CPU, memory, storage, battery, thermal state, uptime) refresh once a second while the app is in the foreground.
+- **Live values** (CPU, memory, storage, battery, thermal state, uptime) refresh every 5 seconds while the app is in the foreground.
 - **Hot-plug**: displays, cameras, audio devices and input devices that are added or removed, and network
   changes, appear without restarting the app.
 - **Units**: storage is shown in decimal units (1 GB = 1,000,000,000 bytes), as drives are sold and as
@@ -66,7 +66,7 @@ button and the requests are all derived from it, and a unit test fails if the ma
 | Permission | Rows it unlocks |
 |---|---|
 | Location | Location: position and accuracy; satellites in view and used, per constellation (needs *precise*). Network: Wi-Fi network name and access-point address (needs *precise*) |
-| Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older |
+| Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older; IMEI on Android 9 and older |
 | Nearby devices (Android 12+) | Bluetooth: device name, paired devices |
 
 - If you choose *approximate* location, Position is shown and the rows needing precise location keep
@@ -82,7 +82,7 @@ older).
 
 The app itself sends nothing over the network. The **shared report** (JSON) contains whatever the cards
 show: always the device's IP addresses, DNS servers and SIM carrier, and, for permissions you have
-allowed, your position, Wi-Fi network name, phone number and paired device names. Rows still waiting
+allowed, your position, Wi-Fi network name, phone number, IMEI (Android 9 and older) and paired device names. Rows still waiting
 for a permission are listed without a value, marked with the permission they need. Read it before
 passing it on.
 
@@ -137,7 +137,7 @@ guessing:
   hide from apps; the rows appear only where they can be read.
 - **Kernel temperature sensors** — `/sys/class/thermal` is blocked on most devices; shown only where readable.
 - **Serial number, IMEI and the device's own MAC addresses** — closed to ordinary apps since Android 10, whatever
-  permission is granted.
+  permission is granted. On Android 9 and older the Cellular / SIM card shows the IMEI once phone access is allowed.
 
 ## Requirements
 
@@ -179,8 +179,8 @@ Every value is read from the device once per refresh and then shown by as many c
 
 1. **Readers** (`data/readers/`) are the only code allowed to call Android APIs or read `/proc` and
    `/sys`. Each `read()` returns an immutable snapshot of raw values.
-2. **`DeviceReadings`** holds every snapshot. The view model fills it: fast-changing readings once a
-   second, the rest on resume and on hardware events.
+2. **`DeviceReadings`** holds every snapshot. The view model fills it: fast-changing readings every
+   5 seconds, the rest on resume and on hardware events.
 3. **Cards** (`data/cards/`) turn snapshots into rows. They take no `Context` and make no system calls,
    so a value shown in several cards cannot differ between them.
 4. **`Cards.build(readings)`** builds every card from the same `DeviceReadings`.

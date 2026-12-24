@@ -38,7 +38,7 @@ data class DeviceReadings(val build: BuildInfo, val live: LiveReadings, val stat
     fun error(reading: String): String? = live.errors[reading] ?: static.errors[reading]
 }
 
-/** Readings whose values move; taken every second while the app is visible. */
+/** Readings whose values move; taken every few seconds while the app is visible. */
 data class LiveReadings(
     val uptimeMs: Long?,
     /** Wall-clock time of this reading, for ages such as the security patch's. */

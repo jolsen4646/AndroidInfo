@@ -24,7 +24,12 @@ object CellularCard {
         fun has(feature: String) = features?.has(feature)?.let(::yesNo)
         val hasRadio = features?.has(PackageManager.FEATURE_TELEPHONY) == true
         if (cellular == null || (!hasRadio && features != null)) {
-            return InfoSection(ID, TITLE, listOf(group { row("Cellular radio") { "No" } }))
+            return InfoSection(ID, TITLE, listOf(
+                group {
+                    row("Cellular radio") { "No" }
+                    row("IMEI") { "None: only devices with a cellular radio have one" }
+                },
+            ))
         }
         return InfoSection(
             id = ID,
@@ -101,7 +106,13 @@ object CellularCard {
                     if (build.apiLevel >= Api.Q) row("Real-time text") { cellular.rttSupported?.let(::yesNo) }
                 },
                 group("Identifiers") {
-                    row("IMEI") { "Not available to apps (Android 10 and later)" }
+                    if (build.apiLevel >= Api.Q) {
+                        row("IMEI") { "Not available: since Android 10 only system, carrier and device-management apps may read it" }
+                    } else {
+                        gatedRow("IMEI", gates.phone) {
+                            cellular.imeis.joinToString("\n").ifEmpty { "Not reported by this device" }
+                        }
+                    }
                 },
             ),
         )
