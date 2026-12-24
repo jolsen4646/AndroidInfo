@@ -116,7 +116,7 @@ class BasicsCardTest {
         assertEquals("Not present", row.value)
         assertNull(row.fraction)
 
-        val card = BatteryCard.section(none, null, build())
+        val card = BatteryCard.section(none, null)
         assertEquals(listOf("Present" to "No"), card.groups.first().items.map { it.label to it.value })
     }
 

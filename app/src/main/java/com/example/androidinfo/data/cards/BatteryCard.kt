@@ -6,15 +6,16 @@ import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.yesNo
 import android.os.BatteryManager
+import com.example.androidinfo.data.cards.ThermalCard.CELSIUS_RANGE
+import com.example.androidinfo.data.cards.ThermalCard.celsius
+import com.example.androidinfo.data.cards.ThermalCard.flagged
 import com.example.androidinfo.data.readers.BatterySnapshot
-import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.PowerSnapshot
-import com.example.androidinfo.data.Api
 import java.util.Locale
 import kotlin.math.abs
 
 object BatteryCard {
-    fun section(battery: BatterySnapshot, power: PowerSnapshot?, build: BuildInfo): InfoSection = InfoSection(
+    fun section(battery: BatterySnapshot, power: PowerSnapshot?): InfoSection = InfoSection(
         id = "battery",
         title = "Battery",
         groups = listOf(
@@ -40,26 +41,6 @@ object BatteryCard {
                     row("Charge cycles") { battery.cycleCount?.takeIf { it > 0 } ?: "Not reported" }
                 }
             },
-            group("Thermal") {
-                if (build.apiLevel >= Api.Q) {
-                    row("Thermal status") { power?.thermalStatus?.let(::thermalStatus) }
-                } else {
-                    row("Thermal status") { "Reported from Android 10 only" }
-                }
-                if (build.apiLevel >= Api.R) {
-                    row("Headroom") {
-                        power?.let { p ->
-                            p.thermalHeadroom?.let { "${(it * 100).toInt()}% of the way to heavy throttling" }
-                                ?: "Not reported by this device"
-                        }
-                    }
-                }
-                val zones = power?.thermalZones.orEmpty()
-                val improbable = improbableZones(zones.map { it.milliCelsius / 1000.0 })
-                zones.forEachIndexed { index, zone ->
-                    row(zone.type) { flagged(celsius(zone.milliCelsius / 1000.0), improbable[index]) }
-                }
-            },
             group("Power management") {
                 row("Battery saver") { power?.powerSaveMode?.let { if (it) "On" else "Off" } }
                 row("Doze (device idle)") { power?.deviceIdle?.let { if (it) "Active" else "Not active" } }
@@ -68,11 +49,6 @@ object BatteryCard {
             },
         ),
     )
-
-    /** Shows what the device reported, whatever it is, and says so when it can hardly be true. */
-    private fun flagged(value: String, improbable: Boolean): String = if (improbable) "$value (improbable reading)" else value
-
-    private fun celsius(degrees: Double): String = String.format(Locale.US, "%.1f °C", degrees)
 
     /** Below one milli-unit the micro value is shown, so that a tiny reading does not look like a zero. */
     private fun milli(micro: Int, unit: String): String =
@@ -92,18 +68,6 @@ object BatteryCard {
         return microAh / fraction < MIN_CAPACITY_MICRO_AH
     }
 
-    /**
-     * A sensor that is not connected, or a "temperature" that is really something else, reads far
-     * colder than the rest of the device. One far hotter may be real: a busy processor.
-     */
-    fun improbableZones(celsius: List<Double>): List<Boolean> {
-        val median = celsius.sorted().getOrNull(celsius.size / 2)?.takeIf { celsius.size >= MIN_ZONES_TO_COMPARE }
-        return celsius.map { it !in CELSIUS_RANGE || (median != null && it < median - MAX_BELOW_MEDIAN) }
-    }
-
-    private val CELSIUS_RANGE = -30.0..150.0
-    private const val MAX_BELOW_MEDIAN = 25.0
-    private const val MIN_ZONES_TO_COMPARE = 3
     private const val MIN_MILLIVOLTS = 2_000
     private const val MIN_CAPACITY_MICRO_AH = 100_000f
     private const val NEARLY_FULL_PERCENT = 95
@@ -135,18 +99,6 @@ object BatteryCard {
         BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Over voltage"
         BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
         BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Failure"
-        else -> "Unknown"
-    }
-
-    /** `PowerManager.THERMAL_STATUS_*` values. */
-    private fun thermalStatus(status: Int): String = when (status) {
-        0 -> "Normal"
-        1 -> "Light throttling"
-        2 -> "Moderate throttling"
-        3 -> "Severe throttling"
-        4 -> "Critical"
-        5 -> "Emergency"
-        6 -> "Shutting down"
         else -> "Unknown"
     }
 }

@@ -81,7 +81,8 @@ object Cards {
             card(r, "features", "Connectivity", static.features, id = "connectivity") {
                 ConnectivityCard.section(it, static.wifi, static.satellite, static.network, build)
             },
-            card(r, "battery", "Battery", live.battery) { BatteryCard.section(it, live.power, build) },
+            card(r, "battery", "Battery", live.battery) { BatteryCard.section(it, live.power) },
+            card(r, "power", ThermalCard.TITLE, live.power, id = ThermalCard.ID) { ThermalCard.section(it, build) },
             card(r, "sensors", "Sensors", static.sensors) { SensorCard.section(it) },
             card(r, "features", "System features", static.features) { FeaturesCard.section(it) },
         )

@@ -83,7 +83,7 @@ Recognise a report by its `format` field, not by its file name.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string | Stable identifier, unique in the document: `basics`, `device`, `os`, `location`, `network`, `cellular`, `bluetooth`, `printers`, `usb`, … Prefer it to `title` for lookups. |
+| `id` | string | Stable identifier, unique in the document: `basics`, `device`, `os`, `location`, `network`, `cellular`, `bluetooth`, `printers`, `usb`, `battery`, `thermal`, … Prefer it to `title` for lookups. |
 | `title` | string | The heading shown in the app. Some carry a count, e.g. `Sensors (16)`. |
 | `groups` | array | The card's groups, in display order. |
 
@@ -137,7 +137,9 @@ Rows waiting for a permission are *not* left out: they appear with `"value": nul
   rows in one group. Go through all the groups and rows of such a card instead of taking the first match.
 - **Labels, group titles and value wording can change** between app versions without a new
   `formatVersion`; card `id`s and the field names above will not.
-- **Some labels and group titles are data**, e.g. sensor names, codec names, paired Bluetooth device
+- **Rows can move to another card.** Thermal status, headroom and the temperature sensors were in the
+  `battery` card, in a group titled `Thermal`, until they got a `thermal` card of their own.
+- **Some labels and group titles are data**, e.g. sensor names, temperature sensor names, codec names, paired Bluetooth device
   names, and the USB card's group titles, which are product names.
 - **A reading can be marked as improbable**: battery and temperature values that can hardly be true keep
   the device's value, followed by ` (improbable reading)`, e.g. `-40.0 °C (improbable reading)`.

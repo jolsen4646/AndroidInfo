@@ -35,7 +35,8 @@ other card to open it.
 | Cellular / SIM | Phone type, voice/SMS/data capability, SIM slots and state, SIM carrier and country, network operator, network type, signal strength, roaming, eSIM; with permission: phone number, per-SIM details, and the IMEI on Android 9 and older |
 | Bluetooth | Presence, on/off, Low Energy features; with permission: device name and paired devices |
 | Connectivity | Wi-Fi, Bluetooth, telephony, UWB, USB and infrared support; what little Android reveals about satellite messaging |
-| Battery | Level, status, health, temperature, voltage, technology, capacity, cycle count; thermal status and headroom; battery saver and doze state |
+| Battery | Level, status, health, temperature, voltage, technology, capacity, cycle count; battery saver and doze state |
+| Thermal | Throttling status, headroom, and every temperature sensor the device lets apps read, under the maker's own names |
 | Sensors | Every sensor with vendor, range, resolution and power draw |
 | System features | The full list of declared system features |
 
