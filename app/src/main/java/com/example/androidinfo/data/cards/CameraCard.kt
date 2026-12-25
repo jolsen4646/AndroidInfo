@@ -1,7 +1,9 @@
 package com.example.androidinfo.data.cards
 
 import android.hardware.camera2.CameraMetadata
+import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoGroup
+import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.CameraSnapshot
@@ -57,6 +59,7 @@ object CameraCard {
             row("Hardware level") { hardwareLevel(c.hardwareLevel) }
             row("Capabilities") { c.capabilities?.mapNotNull(::capabilityName)?.joinToString(", ") }
             c.physicalCameraIds?.let { ids -> rowIfPresent("Physical cameras") { ids.joinToString(", ") } }
+            if (c.flash == true) item(InfoItem("Flashlight test", "Switches this camera's light on and off", action = InfoAction.TestFlashlight(c.id)))
         }
     }
 

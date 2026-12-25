@@ -235,6 +235,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                 val keyLog by viewModel.keyLog.collectAsStateWithLifecycle()
                 KeyTestScreen(keyLog, onText = viewModel::onTextReceived, onClose = viewModel::closeDeviceTest)
             }
+            is InfoAction.TestFlashlight -> FlashlightTestDialog(test.cameraId, onClose = viewModel::closeDeviceTest)
             InfoAction.TestSpeaker -> SpeakerTestDialog(onClose = viewModel::closeDeviceTest)
         }
 

@@ -111,6 +111,7 @@ printer Android shows its own dialog.
   swipes do not count as Back; hold one finger still for 2 seconds to close it.
   On a second display, such as a customer display, these need its consent to show content from apps. The buttons
   are then on the main screen. Android itself may explain how to leave full screen the first time.
+- **Flashlight test** (Cameras) switches a camera's light on and off. It goes off when the test closes.
 - **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
   set, and names the output Android used.
 - **Key and scanner test** (Input and haptics) shows each key with the input device that sent it, and the text a

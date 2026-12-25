@@ -48,6 +48,11 @@ sealed interface InfoAction {
         override val kind get() = "keys"
     }
 
+    /** Switches the light of one camera on and off. */
+    data class TestFlashlight(val cameraId: String) : DeviceTest {
+        override val kind get() = "flashlight"
+    }
+
     /** Vibrates once, straight away. */
     data object TestVibration : InfoAction
 
