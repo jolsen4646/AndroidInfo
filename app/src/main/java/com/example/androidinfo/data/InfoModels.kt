@@ -16,8 +16,8 @@ sealed interface InfoAction {
     /** Waits for an NFC card and shows what it says. */
     data object TestNfc : InfoAction
 
-    /** Sends a test print to one receipt printer: the logo as a raster [image], or as text. */
-    data class TestPrint(val name: String, val target: PrinterTarget, val image: Boolean) : InfoAction
+    /** Sends one of the tests to a receipt printer. */
+    data class TestPrint(val name: String, val target: PrinterTarget, val job: PrintJob) : InfoAction
 
     /** A test that takes over the screen, or shows a dialog, until it is closed. One runs at a time. */
     sealed interface DeviceTest : InfoAction {
@@ -56,6 +56,13 @@ sealed interface InfoAction {
 
     /** Asks for one of the groups listed in AppPermissions.kt. */
     data class RequestPermission(val group: PermissionGroup) : InfoAction
+}
+
+/** What a receipt printer is sent: the logo as text or as a raster image, or the command that opens a cash drawer. */
+enum class PrintJob(val title: String) {
+    TEXT("Print text test"),
+    IMAGE("Print image test"),
+    DRAWER("Open cash drawer"),
 }
 
 /** How to reach a receipt printer. For connecting only: never shown or logged. */

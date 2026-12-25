@@ -34,6 +34,12 @@ object EscPos {
 
     fun textTest(lines: List<String>): ByteArray = INITIALISE + text(LOGO + "\n\n") + caption(lines) + FEED + CUT
 
+    /**
+     * `ESC p`, a pulse of 50 ms, on both of the wires a drawer may be connected to. Which one it
+     * uses depends on the drawer, and the other does nothing.
+     */
+    fun drawer(): ByteArray = INITIALISE + byteArrayOf(0x1B, 0x70, 0, 25, 0xFA.toByte()) + byteArrayOf(0x1B, 0x70, 1, 25, 0xFA.toByte())
+
     /** [black] says whether the dot at x, y is printed, over [DOTS] by [height]. */
     fun imageTest(height: Int, lines: List<String>, black: (x: Int, y: Int) -> Boolean): ByteArray =
         INITIALISE + raster(DOTS, height, black) + text("\n") + caption(lines) + FEED + CUT

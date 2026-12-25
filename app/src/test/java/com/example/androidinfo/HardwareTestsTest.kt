@@ -48,6 +48,11 @@ class HardwareTestsTest {
     }
 
     @Test
+    fun theDrawerCommandPulsesBothPinsAndPrintsNothing() {
+        assertArrayEquals(bytes(0x1B, 0x40, 0x1B, 0x70, 0, 25, 250, 0x1B, 0x70, 1, 25, 250), EscPos.drawer())
+    }
+
+    @Test
     fun paperAnswersAreUnderstood() {
         // Seen on a LANDI M20 with paper, and on a SUNMI L3 and D3 PRO without a printer.
         assertFalse(EscPos.PaperQuery.REAL_TIME_STATUS.saysNoPaper(0x12))
@@ -76,7 +81,7 @@ class HardwareTestsTest {
     fun onlyPrintersThatCanBeReachedGetTests() {
         val printer = PairedDeviceSnapshot("InnerPrinter", 1, null, address = "ADDRESS-1")
         val rows = PrinterCard.testRows(bluetooth(printer, PairedDeviceSnapshot("Buds", 3, 0x0400, address = "ADDRESS-2")), null)
-        assertEquals(listOf("Print text test", "Print image test"), rows.map { it.label })
+        assertEquals(listOf("Print text test", "Print image test", "Open cash drawer"), rows.map { it.label })
         assertEquals(PrinterTarget.Bluetooth("ADDRESS-1"), (rows[0].action as InfoAction.TestPrint).target)
         assertFalse(rows.any { "00:11" in it.value })
         // No Bluetooth access: no paired devices, so nothing to offer.

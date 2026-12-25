@@ -125,7 +125,9 @@ printer Android shows its own dialog.
   understands them, and printers rarely confirm anything, so the app says "Sent" and you check the paper.
   Some devices list a built-in printer they do not have. The listing alone cannot reveal that, but the test
   asks a Bluetooth printer about its paper and tells you if it answers that there is none.
-- **Print a test page** (Printers card only) opens Android's print dialog, for network printers or saving
+- **Open cash drawer** sends a receipt printer the standard command that opens a drawer connected to it. Nothing is
+  printed, and the printer does not say whether there is a drawer.
+- **Print a test page** opens Android's print dialog, for network printers or saving
   as PDF.
 
 Results appear on screen only. They are not logged and not in the shared report.

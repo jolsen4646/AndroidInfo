@@ -38,6 +38,7 @@ import com.example.androidinfo.data.guarded
 import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.PermissionGroup
+import com.example.androidinfo.data.PrintJob
 import com.example.androidinfo.data.PrinterTarget
 import com.example.androidinfo.data.readers.PermissionReader
 import com.example.androidinfo.data.readers.Readers
@@ -366,17 +367,17 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startPrintTest(test: InfoAction.TestPrint) {
         if (_printTest.value != null) return
-        val started = PrintTestState(test.name, test.image, PrintTestState.Stage.CONNECTING)
+        val started = PrintTestState(test.name, test.job, PrintTestState.Stage.CONNECTING)
         _printTest.value = started
         // Never the printer's name or address.
-        val description = "Print test (${if (test.image) "image" else "text"}, ${if (test.target is PrinterTarget.Usb) "USB" else "Bluetooth"})"
+        val description = "Print test (${test.job.name.lowercase()}, ${if (test.target is PrinterTarget.Usb) "USB" else "Bluetooth"})"
         viewModelScope.launch {
             try {
                 val bytes = withContext(Dispatchers.Default) {
-                    if (test.image) {
-                        PrinterTest.imageBytes(context, testPrintLines() + "Raster, ${EscPos.DOTS} dots wide")
-                    } else {
-                        EscPos.textTest(testPrintLines() + "Text, ${EscPos.COLUMNS} characters wide")
+                    when (test.job) {
+                        PrintJob.IMAGE -> PrinterTest.imageBytes(context, testPrintLines() + "Raster, ${EscPos.DOTS} dots wide")
+                        PrintJob.TEXT -> EscPos.textTest(testPrintLines() + "Text, ${EscPos.COLUMNS} characters wide")
+                        PrintJob.DRAWER -> EscPos.drawer()
                     }
                 }
                 val noPaper = PrinterTest.send(context, test.target, bytes) { _printTest.value = started.copy(stage = PrintTestState.Stage.SENDING) }

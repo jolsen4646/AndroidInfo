@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.androidinfo.data.PrintJob
 import com.example.androidinfo.tests.NfcCardResult
 import com.example.androidinfo.tests.NfcCardTest
 
@@ -27,7 +28,7 @@ data class NfcTestState(val attempt: Int, val phase: Phase, val card: NfcCardRes
     enum class Phase { WAITING, READ, TIMED_OUT, SWITCHED_OFF }
 }
 
-data class PrintTestState(val printer: String, val image: Boolean, val stage: Stage, val problem: String? = null, val noPaper: Boolean = false) {
+data class PrintTestState(val printer: String, val job: PrintJob, val stage: Stage, val problem: String? = null, val noPaper: Boolean = false) {
     enum class Stage { CONNECTING, SENDING, SENT, FAILED }
 
     val finished: Boolean get() = stage == Stage.SENT || stage == Stage.FAILED
@@ -85,17 +86,19 @@ fun NfcTestDialog(state: NfcTestState, onCard: (NfcCardResult) -> Unit, onAgain:
 fun PrintTestDialog(state: PrintTestState, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(if (state.image) "Print image test" else "Print text test") },
+        title = { Text(state.job.title) },
         text = {
             when (state.stage) {
                 PrintTestState.Stage.CONNECTING -> Busy("Connecting to ${state.printer}")
                 PrintTestState.Stage.SENDING -> Busy("Sending")
                 // Printers rarely confirm anything, so this does not claim that it printed.
                 PrintTestState.Stage.SENT -> Text(
-                    if (state.noPaper) {
-                        "Sent to ${state.printer}, but it reports that it has no paper. A device without a printer can also answer this way."
-                    } else {
-                        "Sent to ${state.printer}. Check the paper."
+                    when {
+                        state.job == PrintJob.DRAWER ->
+                            "Sent to ${state.printer}. A drawer connected to it should have opened; printers do not say whether there is one."
+                        state.noPaper ->
+                            "Sent to ${state.printer}, but it reports that it has no paper. A device without a printer can also answer this way."
+                        else -> "Sent to ${state.printer}. Check the paper."
                     },
                 )
                 PrintTestState.Stage.FAILED -> Text(state.problem.orEmpty())

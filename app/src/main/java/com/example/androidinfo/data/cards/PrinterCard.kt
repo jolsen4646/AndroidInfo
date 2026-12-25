@@ -7,6 +7,7 @@ import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.PrintJob
 import com.example.androidinfo.data.PrinterTarget
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BluetoothSnapshot
@@ -77,11 +78,11 @@ object PrinterCard {
                         )
                     }
                 },
-                testRows(bluetooth, usb).ifEmpty { null }?.let { InfoGroup("Test prints", it) },
+                testRows(bluetooth, usb).ifEmpty { null }?.let { InfoGroup("Tests", it) },
             ),
         )
 
-    /** Two tests for every receipt printer the app can reach. */
+    /** The tests for every receipt printer the app can reach. */
     fun testRows(bluetooth: BluetoothSnapshot?, usb: UsbSnapshot?): List<InfoItem> {
         val paired = bluetooth?.pairedDevices.orEmpty().filter(::isPrinter)
             .mapNotNull { device -> device.address?.let { (device.name?.ifBlank { null } ?: "Unnamed printer") to PrinterTarget.Bluetooth(it) } }
@@ -89,15 +90,15 @@ object PrinterCard {
             .map { (it.product ?: it.manufacturer ?: "USB printer") to PrinterTarget.Usb(it.path) }
         return (paired + attached).flatMap { [name, target] ->
             listOf(
-                InfoItem("Print text test", "$name: logo in ASCII characters", action = InfoAction.TestPrint(name, target, image = false)),
-                InfoItem(
-                    "Print image test",
-                    "$name: logo as a raster image. A printer without raster support may print stray characters",
-                    action = InfoAction.TestPrint(name, target, image = true),
-                ),
+                row(name, target, PrintJob.TEXT, "logo in ASCII characters"),
+                row(name, target, PrintJob.IMAGE, "logo as a raster image. A printer without raster support may print stray characters"),
+                row(name, target, PrintJob.DRAWER, "for a drawer connected to this printer. Prints nothing"),
             )
         }
     }
+
+    private fun row(name: String, target: PrinterTarget, job: PrintJob, detail: String) =
+        InfoItem(job.title, "$name: $detail", action = InfoAction.TestPrint(name, target, job))
 
     /** By its declared class, or by name: built-in printers often declare no useful class. */
     fun isPrinter(device: PairedDeviceSnapshot): Boolean =
