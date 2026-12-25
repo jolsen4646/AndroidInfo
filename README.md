@@ -118,7 +118,7 @@ Bluetooth access the Printers card already asks for, and for a USB printer Andro
 - **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
   set, and names the output Android used.
 - **Key and scanner test** (Input and haptics) shows each key with the input device that sent it, and the text a
-  barcode scanner types. It cannot see Home and Power, nor scanners that hand over codes in the maker's own way.
+  barcode scanner types, or copies to the clipboard while the test is open. It cannot see Home and Power, nor scanners that hand over codes in the maker's own way.
 - **Vibration test** (Input and haptics) vibrates once for half a second.
 
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and

@@ -24,6 +24,10 @@ data class KeyLog(val keys: List<KeyPress> = emptyList(), val lines: List<String
             parts.dropLast(1).fold(this) { log, part -> log.copy(typing = log.typing + part).endLine() }.let { it.copy(typing = it.typing + parts.last()) }
         }
 
+    /** A code that a scanner put on the clipboard. */
+    fun copied(text: String): KeyLog =
+        if (text.isBlank()) this else copy(lines = (listOf("${text.trim()} (via the clipboard)") + lines).take(LINES_SHOWN))
+
     private fun endLine(): KeyLog = if (typing.isEmpty()) this else copy(lines = (listOf(typing) + lines).take(LINES_SHOWN), typing = "")
 
     companion object {

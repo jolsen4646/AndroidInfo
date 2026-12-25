@@ -233,7 +233,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
             is InfoAction.TestTouch -> TouchTest(test.displayId, onClose = viewModel::closeDeviceTest)
             InfoAction.TestKeys -> {
                 val keyLog by viewModel.keyLog.collectAsStateWithLifecycle()
-                KeyTestScreen(keyLog, onText = viewModel::onTextReceived, onClose = viewModel::closeDeviceTest)
+                KeyTestScreen(keyLog, onText = viewModel::onTextReceived, onCopied = viewModel::onTextCopied, onClose = viewModel::closeDeviceTest)
             }
             is InfoAction.TestCamera -> CameraPreviewScreen(test.cameraId, onClose = viewModel::closeDeviceTest)
             is InfoAction.TestFlashlight -> FlashlightTestDialog(test.cameraId, onClose = viewModel::closeDeviceTest)

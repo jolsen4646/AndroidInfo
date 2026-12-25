@@ -1,5 +1,8 @@
 package com.example.androidinfo.ui
 
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,17 +17,39 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.androidinfo.data.guarded
 import com.example.androidinfo.tests.KeyLog
 import com.example.androidinfo.tests.TextCatcherView
 
+/** One copy can be reported twice (seen on the LANDI M20). Nobody scans the same code again this fast. */
+private const val SAME_COPY_MS = 500L
+
 /** Over the whole screen, not in a dialog, because MainActivity passes on only its own window's keys. */
 @Composable
-fun KeyTestScreen(log: KeyLog, onText: (String) -> Unit, onClose: () -> Unit) {
+fun KeyTestScreen(log: KeyLog, onText: (String) -> Unit, onCopied: (String) -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
+    val context = LocalContext.current
+    // Some scanners copy the code instead of typing it. Only what is copied while the test is open is read.
+    DisposableEffect(context) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        var last: String? = null
+        var lastAt = 0L
+        val listener = ClipboardManager.OnPrimaryClipChangedListener {
+            val text = guarded { clipboard.primaryClip?.getItemAt(0)?.text }?.toString()
+            val now = SystemClock.elapsedRealtime()
+            if (text != null && (text != last || now - lastAt > SAME_COPY_MS)) onCopied(text)
+            last = text
+            lastAt = now
+        }
+        clipboard.addPrimaryClipChangedListener(listener)
+        onDispose { clipboard.removePrimaryClipChangedListener(listener) }
+    }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AndroidView(factory = { TextCatcherView(it, onText) }, modifier = Modifier.size(1.dp))
@@ -35,7 +60,7 @@ fun KeyTestScreen(log: KeyLog, onText: (String) -> Unit, onClose: () -> Unit) {
             ) {
                 Text(
                     "Press the device's buttons, or scan a barcode. Android keeps Home and Power to itself, and Back closes the test. " +
-                        "Only scanners that type like a keyboard can be seen here; some send codes another way.",
+                        "Only scanners that type the code or copy it to the clipboard can be seen here; some send it another way.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Heading("Text received")

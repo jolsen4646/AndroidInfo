@@ -377,6 +377,8 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onTextReceived(text: String) = _keyLog.update { it.received(text) }
 
+    fun onTextCopied(text: String) = _keyLog.update { it.copied(text) }
+
     private val _printTest = MutableStateFlow<PrintTestState?>(null)
 
     /** The test print in progress or its outcome. Held here so that rotating the screen does not print again. */

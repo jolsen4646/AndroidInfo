@@ -23,6 +23,14 @@ class KeyLogTest {
     }
 
     @Test
+    fun aCopiedCodeIsAWholeLineAndSaysHowItCame() {
+        val log = KeyLog().type("AB").copied("X1\n")
+        assertEquals(listOf("X1 (via the clipboard)"), log.lines)
+        assertEquals("AB", log.typing)
+        assertEquals(KeyLog(), KeyLog().copied(" "))
+    }
+
+    @Test
     fun buttonsAreListedNewestFirstAndTypeNothing() {
         val log = (1..10).fold(KeyLog()) { log, i -> log.pressed(KeyPress("Key $i", "gpio-keys"), null) }
         assertEquals("Key 10", log.keys.first().name)
