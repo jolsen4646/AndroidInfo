@@ -25,6 +25,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.androidinfo.data.DeviceReadings
@@ -43,6 +44,8 @@ import com.example.androidinfo.data.readers.Readers
 import com.example.androidinfo.data.readers.SatelliteSkyReader
 import com.example.androidinfo.nfc.NfcAntennaData
 import com.example.androidinfo.tests.EscPos
+import com.example.androidinfo.tests.KeyLog
+import com.example.androidinfo.tests.KeyPress
 import com.example.androidinfo.tests.NfcCardResult
 import com.example.androidinfo.tests.PrintTestException
 import com.example.androidinfo.tests.PrinterTest
@@ -61,6 +64,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -323,19 +327,37 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         _nfcTest.value = null
     }
 
+    private val _keyLog = MutableStateFlow(KeyLog())
     private val _deviceTest = MutableStateFlow<InfoAction.DeviceTest?>(null)
 
     /** The test that is open. Held here so that it stays open when the screen is rotated. */
     val deviceTest: StateFlow<InfoAction.DeviceTest?> = _deviceTest.asStateFlow()
 
     fun openDeviceTest(test: InfoAction.DeviceTest) {
+        _keyLog.value = KeyLog()
         AppLog.info("Test opened: ${test.kind}")
         _deviceTest.value = test
     }
 
     fun closeDeviceTest() {
         _deviceTest.value = null
+        _keyLog.value = KeyLog()
     }
+
+    /** What the key test has received. On screen only: never logged, since it may be typed text. */
+    val keyLog: StateFlow<KeyLog> = _keyLog.asStateFlow()
+
+    /** True when the key test is open and has taken the key. Back is left alone, to close the test. */
+    fun onKey(event: KeyEvent): Boolean {
+        if (_deviceTest.value != InfoAction.TestKeys || event.keyCode == KeyEvent.KEYCODE_BACK) return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val press = KeyPress(KeyLog.keyName(KeyEvent.keyCodeToString(event.keyCode)), event.device?.name ?: "unknown device")
+            _keyLog.update { it.pressed(press, event.unicodeChar.takeIf { code -> code > 0 }?.toChar()) }
+        }
+        return true
+    }
+
+    fun onTextReceived(text: String) = _keyLog.update { it.received(text) }
 
     private val _printTest = MutableStateFlow<PrintTestState?>(null)
 

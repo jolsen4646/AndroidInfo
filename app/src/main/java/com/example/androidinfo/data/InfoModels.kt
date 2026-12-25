@@ -43,6 +43,11 @@ sealed interface InfoAction {
         override val kind get() = "speaker"
     }
 
+    /** Shows the keys that are pressed and the text a scanner types. */
+    data object TestKeys : DeviceTest {
+        override val kind get() = "keys"
+    }
+
     /** Vibrates once, straight away. */
     data object TestVibration : InfoAction
 

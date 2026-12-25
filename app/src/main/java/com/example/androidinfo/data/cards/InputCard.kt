@@ -48,6 +48,7 @@ object InputCard {
                         item(InfoItem(device.name, details.joinToString("\n")))
                     }
                     for ([model, _] in scanners) item(InfoItem(model, "Barcode scanner"))
+                    item(InfoItem("Key and scanner test", "Shows each key pressed and what a scanner types", action = InfoAction.TestKeys))
                 },
                 group("Vibration") {
                     row("Vibrator") { vibrator?.present?.let(::yesNo) }

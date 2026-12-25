@@ -231,6 +231,10 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
             InfoAction.IdentifyDisplays -> IdentifyDisplays(onClose = viewModel::closeDeviceTest)
             is InfoAction.TestPatterns -> PatternTest(test.displayId, onClose = viewModel::closeDeviceTest)
             is InfoAction.TestTouch -> TouchTest(test.displayId, onClose = viewModel::closeDeviceTest)
+            InfoAction.TestKeys -> {
+                val keyLog by viewModel.keyLog.collectAsStateWithLifecycle()
+                KeyTestScreen(keyLog, onText = viewModel::onTextReceived, onClose = viewModel::closeDeviceTest)
+            }
             InfoAction.TestSpeaker -> SpeakerTestDialog(onClose = viewModel::closeDeviceTest)
         }
 

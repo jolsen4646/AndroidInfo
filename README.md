@@ -113,6 +113,8 @@ printer Android shows its own dialog.
   are then on the main screen. Android itself may explain how to leave full screen the first time.
 - **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
   set, and names the output Android used.
+- **Key and scanner test** (Input and haptics) shows each key with the input device that sent it, and the text a
+  barcode scanner types. It cannot see Home and Power, nor scanners that hand over codes in the maker's own way.
 - **Vibration test** (Input and haptics) vibrates once for half a second.
 
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
@@ -155,7 +157,7 @@ adb logcat -s AndroidInfo
 |---|---|
 | Error | A card could not be built (a bug in this app), with stack trace |
 | Warning | A whole reader failed; an unexpected exception inside a single reading; two sources that disagree (for example settings saying USB debugging is off while the USB configuration includes `adb`) |
-| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared or saved (size only), or why saving failed, hardware tests and whether they succeeded (never what a card said, or which printer) |
+| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared or saved (size only), or why saving failed, hardware tests and whether they succeeded (never what a card said, what was typed or scanned, or which printer) |
 | Debug | Readings the device refused, as expected on many devices (no permission, no such file), and how long each refresh took. Debug builds only |
 
 Each distinct failure is logged once per run, with the code location or file path and the exception.
