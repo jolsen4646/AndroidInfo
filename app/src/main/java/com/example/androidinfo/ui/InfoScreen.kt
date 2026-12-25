@@ -65,8 +65,8 @@ import com.example.androidinfo.tests.VibrationTest
 /** Only the summary card starts open; every detail card opens on tap. */
 private val EXPANDED_BY_DEFAULT = listOf("basics")
 
-/** A permission dialog cannot be answered this fast, so a quicker refusal means none was shown. */
-private const val NO_DIALOG_MS = 400L
+/** A permission dialog is hardly answered this fast, so a quicker refusal means none was shown. Busy devices need up to half of it. */
+private const val NO_DIALOG_MS = 1_000L
 
 private const val VIBRATING = "Vibrating. If you feel nothing, check the vibration setting."
 private const val NO_VIBRATION = "Android did not allow the vibration"
