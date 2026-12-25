@@ -100,7 +100,13 @@ object PrinterCard {
     private fun row(name: String, target: PrinterTarget, job: PrintJob, detail: String) =
         InfoItem(job.title, "$name: $detail", action = InfoAction.TestPrint(name, target, job))
 
-    /** By its declared class, or by name: built-in printers often declare no useful class. */
+    /**
+     * By its declared class, or by name: built-in printers often declare no useful class.
+     *
+     * Android has no API for built-in receipt printers. The devices seen so far (LANDI M20, SUNMI
+     * D3 PRO and L3) list a virtual Bluetooth printer that a system service provides, and the two
+     * SUNMI ones do so without having a printer. So a match means "listed", not "there".
+     */
     fun isPrinter(device: PairedDeviceSnapshot): Boolean =
         (device.majorClass == MAJOR_IMAGING && (device.deviceClass ?: 0) and IMAGING_PRINTER != 0) ||
             device.name?.contains("printer", ignoreCase = true) == true

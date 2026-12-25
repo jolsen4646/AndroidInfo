@@ -12,7 +12,10 @@ import com.example.androidinfo.nfc.NfcAntennaData
  * null without one. Whether the device *declares* NFC comes from [FeaturesSnapshot].
  */
 data class NfcSnapshot(
-    /** A usable NFC adapter exists. */
+    /**
+     * A usable NFC adapter exists. The declared feature is fixed, but the reader can be in a part that
+     * is unplugged (the customer display of the SUNMI D3 PRO), so the two can differ.
+     */
     val adapterPresent: Boolean,
     val enabled: Boolean?,
     /** "Not supported", "Supported, on" or "Supported, off"; empty if unreadable; null before API 29. */

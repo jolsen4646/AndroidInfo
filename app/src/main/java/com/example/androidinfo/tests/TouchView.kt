@@ -58,7 +58,8 @@ class TouchView(
         trails.clear()
         trail.strokeWidth = side / 100f
         text.textSize = side / 24f
-        // The edges are to be tested too, so a swipe there must not count as Back.
+        // The edges are to be tested too, so a swipe there must not count as Back, as it does with
+        // gesture navigation (SUNMI L3).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) systemGestureExclusionRects = listOf(Rect(0, 0, w, h))
         onChange(grid.summary())
     }

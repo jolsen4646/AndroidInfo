@@ -24,7 +24,10 @@ data class KeyLog(val keys: List<KeyPress> = emptyList(), val lines: List<String
             parts.dropLast(1).fold(this) { log, part -> log.copy(typing = log.typing + part).endLine() }.let { it.copy(typing = it.typing + parts.last()) }
         }
 
-    /** A code that a scanner put on the clipboard. */
+    /**
+     * A code that a scanner put on the clipboard (as the LANDI M20's does). It is complete, so it
+     * is a line of its own, and it says how it came, because that differs between scanners.
+     */
     fun copied(text: String): KeyLog =
         if (text.isBlank()) this else copy(lines = (listOf("${text.trim()} (via the clipboard)") + lines).take(LINES_SHOWN))
 

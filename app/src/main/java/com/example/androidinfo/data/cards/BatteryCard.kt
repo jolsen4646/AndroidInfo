@@ -54,7 +54,10 @@ object BatteryCard {
     private fun milli(micro: Int, unit: String): String =
         if (abs(micro) < 1000) "$micro µ$unit" else String.format(Locale.US, "%.0f m$unit", micro / 1000.0)
 
-    /** Under 1 mA with the screen on, unless a nearly full battery is just being topped up. */
+    /**
+     * Under 1 mA with the screen on, unless a nearly full battery is just being topped up. The LANDI
+     * M20 reports 367 µA while charging, probably milliamps in the wrong unit.
+     */
     private fun currentIsImprobable(microAmps: Int, battery: BatterySnapshot): Boolean = abs(microAmps) < 1000 &&
         when (battery.status) {
             BatteryManager.BATTERY_STATUS_DISCHARGING -> true
@@ -62,7 +65,7 @@ object BatteryCard {
             else -> false
         }
 
-    /** Charge and level together imply a full capacity; no Android device has one this small. */
+    /** Charge and level together imply a full capacity; no Android device has one this small. The LANDI M20 reports 1 µAh at 92%. */
     private fun chargeIsImprobable(microAh: Int, battery: BatterySnapshot): Boolean {
         val fraction = battery.fraction?.takeIf { it > 0f } ?: return false
         return microAh / fraction < MIN_CAPACITY_MICRO_AH

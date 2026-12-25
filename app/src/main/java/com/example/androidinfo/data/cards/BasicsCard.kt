@@ -83,6 +83,7 @@ object BasicsCard {
                 }
 
                 val percent = battery?.percent
+                // Mains-powered devices still report a level and a status, which mean nothing (SUNMI D3 PRO).
                 if (battery?.present == false) {
                     row("Battery") { "Not present" }
                 } else if (percent != null) {

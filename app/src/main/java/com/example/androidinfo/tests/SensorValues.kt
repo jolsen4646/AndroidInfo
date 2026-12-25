@@ -39,7 +39,7 @@ object SensorValues {
         values.take(VALUES_SHOWN).joinToString(", ", postfix = if (values.size > VALUES_SHOWN) ", …" else "", transform = ::number)
             .ifEmpty { "Event without a value" }
 
-    /** Without "-0.00", which would flicker on a device that lies still. Some send huge placeholders, such as -1e30. */
+    /** Without "-0.00", which would flicker on a device that lies still. Some send huge placeholders, such as -1e30 (emulators). */
     private fun number(value: Float): String =
         String.format(Locale.US, if (abs(value) < 1e7f) "%.2f" else "%.2e", value).let { if (it == "-0.00") "0.00" else it }
 }

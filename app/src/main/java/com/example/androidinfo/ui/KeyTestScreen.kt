@@ -35,7 +35,11 @@ private const val SAME_COPY_MS = 500L
 fun KeyTestScreen(log: KeyLog, onText: (String) -> Unit, onCopied: (String) -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val context = LocalContext.current
-    // Some scanners copy the code instead of typing it. Only what is copied while the test is open is read.
+    // Android has no standard way for a built-in scanner to hand over a code. Some type it, which
+    // MainActivity or TextCatcherView receives. Others copy it to the clipboard: the LANDI M20's
+    // scanner service does, and then sends a Paste key. Android 13 and later show their own preview
+    // of anything copied, with a share button, over whichever app is open; an app cannot prevent that.
+    // Only what is copied while the test is open is read.
     DisposableEffect(context) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         var last: String? = null

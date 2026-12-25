@@ -365,7 +365,12 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     /** What the key test has received. On screen only: never logged, since it may be typed text. */
     val keyLog: StateFlow<KeyLog> = _keyLog.asStateFlow()
 
-    /** True when the key test is open and has taken the key. Back is left alone, to close the test. */
+    /**
+     * True when the key test is open and has taken the key. Back is left alone, to close the test.
+     *
+     * A Paste key is only listed: scanners that copy the code send one afterwards (LANDI M20), and
+     * the code itself has then already come in through [onTextCopied].
+     */
     fun onKey(event: KeyEvent): Boolean {
         if (_deviceTest.value != InfoAction.TestKeys || event.keyCode == KeyEvent.KEYCODE_BACK) return false
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
