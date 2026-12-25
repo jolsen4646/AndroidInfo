@@ -95,7 +95,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
     var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
 
-    // A permission is only ever asked for here, in answer to a tap: on a row that needs it,
+    // A permission is only ever asked for here, in answer to a tap: on a row or test that needs it,
     // or on the top-bar button that asks for everything the rows still need.
     val lockedGroups = remember(sections) { Cards.lockedGroups(sections) }
     var pendingGroups by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -204,7 +204,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                                     when (action) {
                                         InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
                                         InfoAction.TestNfc -> startNfcTest()
-                                        is InfoAction.DeviceTest -> viewModel.openDeviceTest(action)
+                                        is InfoAction.DeviceTest -> viewModel.openDeviceTest(action)?.let { request(listOf(it)) }
                                         InfoAction.TestVibration -> {
                                             val started = VibrationTest.run(context)
                                             Toast.makeText(context, if (started) VIBRATING else NO_VIBRATION, Toast.LENGTH_SHORT).show()
@@ -235,6 +235,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                 val keyLog by viewModel.keyLog.collectAsStateWithLifecycle()
                 KeyTestScreen(keyLog, onText = viewModel::onTextReceived, onClose = viewModel::closeDeviceTest)
             }
+            is InfoAction.TestCamera -> CameraPreviewScreen(test.cameraId, onClose = viewModel::closeDeviceTest)
             is InfoAction.TestFlashlight -> FlashlightTestDialog(test.cameraId, onClose = viewModel::closeDeviceTest)
             InfoAction.TestSensors -> SensorTestScreen(onClose = viewModel::closeDeviceTest)
             InfoAction.TestSpeaker -> SpeakerTestDialog(onClose = viewModel::closeDeviceTest)

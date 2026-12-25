@@ -15,7 +15,7 @@ data class AndroidPermission(val name: String, val minSdk: Int = 1, val maxSdk: 
 
 /**
  * Runtime permissions, grouped the way Android asks for them: one dialog per group. The app
- * asks only when the user taps a gated row or the "Allow all" button.
+ * asks only when the user taps a gated row, a test that needs one, or the "Allow all" button.
  */
 enum class PermissionGroup(
     /** Stable name, used to remember that Android has stopped showing this group's dialog. */
@@ -49,6 +49,14 @@ enum class PermissionGroup(
         unlocks = "Bluetooth device name and paired devices, including built-in printers",
         // Before Android 12 the install-time BLUETOOTH permission covers this, so there is nothing to ask.
         permissions = listOf(AndroidPermission("android.permission.BLUETOOTH_CONNECT", minSdk = Api.S)),
+    ),
+
+    // Needed by a test, not by a row with information, so the "Allow all" button does not ask for it.
+    CAMERA(
+        key = "camera",
+        access = "camera",
+        unlocks = "Camera preview",
+        permissions = listOf(AndroidPermission("android.permission.CAMERA")),
     ),
     ;
 

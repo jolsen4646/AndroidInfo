@@ -255,6 +255,9 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
                 groups.size == 1 || PermissionReader.granted(context, group) -> PermissionReader.setBlocked(context, group, false)
             }
         }
+        val test = waitingTest
+        waitingTest = null
+        if (test?.needs?.let { PermissionReader.granted(context, it) } == true) show(test)
         refresh()
         liveRequests.trySend(Unit) // The GPS receiver may be allowed to start now.
     }
@@ -334,7 +337,21 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     /** The test that is open. Held here so that it stays open when the screen is rotated. */
     val deviceTest: StateFlow<InfoAction.DeviceTest?> = _deviceTest.asStateFlow()
 
-    fun openDeviceTest(test: InfoAction.DeviceTest) {
+    /** The test to open once Android's permission dialog has been answered. */
+    private var waitingTest: InfoAction.DeviceTest? = null
+
+    /** Opens [test], unless it needs a permission first: then that is returned, and the test opens if it is granted. */
+    fun openDeviceTest(test: InfoAction.DeviceTest): PermissionGroup? {
+        val needs = test.needs
+        if (needs != null && !PermissionReader.granted(context, needs)) {
+            waitingTest = test
+            return needs
+        }
+        show(test)
+        return null
+    }
+
+    private fun show(test: InfoAction.DeviceTest) {
         _keyLog.value = KeyLog()
         AppLog.info("Test opened: ${test.kind}")
         _deviceTest.value = test

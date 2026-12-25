@@ -23,6 +23,9 @@ sealed interface InfoAction {
     sealed interface DeviceTest : InfoAction {
         /** For the log. */
         val kind: String
+
+        /** What Android has to allow before the test can open. Asked for when it is tapped. */
+        val needs: PermissionGroup? get() = null
     }
 
     /** Shows on every display which one it is. */
@@ -46,6 +49,12 @@ sealed interface InfoAction {
     /** Shows the keys that are pressed and the text a scanner types. */
     data object TestKeys : DeviceTest {
         override val kind get() = "keys"
+    }
+
+    /** Shows the live picture of one camera. */
+    data class TestCamera(val cameraId: String) : DeviceTest {
+        override val kind get() = "camera"
+        override val needs get() = PermissionGroup.CAMERA
     }
 
     /** Switches the light of one camera on and off. */

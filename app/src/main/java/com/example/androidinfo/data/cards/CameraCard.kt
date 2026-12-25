@@ -1,10 +1,13 @@
 package com.example.androidinfo.data.cards
 
 import android.hardware.camera2.CameraMetadata
+import com.example.androidinfo.data.Gate
+import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.CameraSnapshot
 import com.example.androidinfo.data.readers.PixelSize
@@ -16,13 +19,13 @@ object CameraCard {
     /** Diagonal of a 35mm film frame, for equivalent focal lengths. */
     private const val FULL_FRAME_DIAGONAL_MM = 43.27f
 
-    fun section(cameras: List<CameraSnapshot>): InfoSection = InfoSection(
+    fun section(cameras: List<CameraSnapshot>, gates: Gates): InfoSection = InfoSection(
         id = "cameras",
         title = "Cameras",
-        groups = cameras.map(::cameraGroup).ifEmpty { listOf(group { row("Cameras") { "None reported" } }) },
+        groups = cameras.map { cameraGroup(it, gates.of(PermissionGroup.CAMERA)) }.ifEmpty { listOf(group { row("Cameras") { "None reported" } }) },
     )
 
-    private fun cameraGroup(c: CameraSnapshot): InfoGroup {
+    private fun cameraGroup(c: CameraSnapshot, access: Gate): InfoGroup {
         val facing = when (c.facing) {
             CameraMetadata.LENS_FACING_FRONT -> "Front"
             CameraMetadata.LENS_FACING_BACK -> "Back"
@@ -59,6 +62,7 @@ object CameraCard {
             row("Hardware level") { hardwareLevel(c.hardwareLevel) }
             row("Capabilities") { c.capabilities?.mapNotNull(::capabilityName)?.joinToString(", ") }
             c.physicalCameraIds?.let { ids -> rowIfPresent("Physical cameras") { ids.joinToString(", ") } }
+            item(InfoItem("Camera preview", if (access.open) "Shows the live picture" else access.prompt, action = InfoAction.TestCamera(c.id)))
             if (c.flash == true) item(InfoItem("Flashlight test", "Switches this camera's light on and off", action = InfoAction.TestFlashlight(c.id)))
         }
     }

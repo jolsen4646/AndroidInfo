@@ -77,6 +77,7 @@ button and the requests are all derived from it, and a unit test fails if the ma
 | Location | Location: position and accuracy; satellites in view and used, per constellation (needs *precise*). Network: Wi-Fi network name and access-point address (needs *precise*) |
 | Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older; IMEI on Android 9 and older |
 | Nearby devices (Android 12+) | Bluetooth: device name, paired devices. Printers: paired Bluetooth printers |
+| Camera | Cameras: the *Camera preview* test. Asked for only when you tap that test, never by the key button |
 
 - If you choose *approximate* location, Position is shown and the rows needing precise location keep
   their prompt; tapping one offers the upgrade.
@@ -99,9 +100,8 @@ and anyone who connects the device over USB can read it.
 ## Hardware tests
 
 Tests that show the hardware works, not only that it is declared. Each is in the card of the hardware it tests.
-Nothing runs until you tap it, and no extra permission is
-needed: a Bluetooth printer uses the Bluetooth access the Printers card already asks for, and for a USB
-printer Android shows its own dialog.
+Nothing runs until you tap it. The camera preview asks for camera access the first time; a Bluetooth printer uses the
+Bluetooth access the Printers card already asks for, and for a USB printer Android shows its own dialog.
 
 - **Identify displays** (Displays) shows each display's number, name and resolution on it, over a dimmed
   picture of what was there. It stays until any screen is touched.
@@ -111,6 +111,7 @@ printer Android shows its own dialog.
   swipes do not count as Back; hold one finger still for 2 seconds to close it.
   On a second display, such as a customer display, these need its consent to show content from apps. The buttons
   are then on the main screen. Android itself may explain how to leave full screen the first time.
+- **Camera preview** (Cameras) shows a camera's live picture. Nothing is recorded or saved.
 - **Flashlight test** (Cameras) switches a camera's light on and off. It goes off when the test closes.
 - **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
   set, and names the output Android used.
