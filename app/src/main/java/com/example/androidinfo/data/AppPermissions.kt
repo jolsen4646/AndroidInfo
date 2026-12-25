@@ -51,12 +51,18 @@ enum class PermissionGroup(
         permissions = listOf(AndroidPermission("android.permission.BLUETOOTH_CONNECT", minSdk = Api.S)),
     ),
 
-    // Needed by a test, not by a row with information, so the "Allow all" button does not ask for it.
+    // These are needed by a test, not by a row with information, so the "Allow all" button does not ask for them.
     CAMERA(
         key = "camera",
         access = "camera",
         unlocks = "Camera preview",
         permissions = listOf(AndroidPermission("android.permission.CAMERA")),
+    ),
+    MICROPHONE(
+        key = "microphone",
+        access = "microphone",
+        unlocks = "Microphone test",
+        permissions = listOf(AndroidPermission("android.permission.RECORD_AUDIO")),
     ),
     ;
 

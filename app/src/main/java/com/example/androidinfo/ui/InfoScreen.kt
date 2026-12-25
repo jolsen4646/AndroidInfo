@@ -238,6 +238,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
             is InfoAction.TestCamera -> CameraPreviewScreen(test.cameraId, onClose = viewModel::closeDeviceTest)
             is InfoAction.TestFlashlight -> FlashlightTestDialog(test.cameraId, onClose = viewModel::closeDeviceTest)
             InfoAction.TestSensors -> SensorTestScreen(onClose = viewModel::closeDeviceTest)
+            InfoAction.TestMicrophone -> MicrophoneTestDialog(onClose = viewModel::closeDeviceTest)
             InfoAction.TestSpeaker -> SpeakerTestDialog(onClose = viewModel::closeDeviceTest)
         }
 

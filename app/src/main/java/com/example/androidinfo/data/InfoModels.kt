@@ -46,6 +46,12 @@ sealed interface InfoAction {
         override val kind get() = "speaker"
     }
 
+    /** Shows how loud the microphone's sound is. */
+    data object TestMicrophone : DeviceTest {
+        override val kind get() = "microphone"
+        override val needs get() = PermissionGroup.MICROPHONE
+    }
+
     /** Shows the keys that are pressed and the text a scanner types. */
     data object TestKeys : DeviceTest {
         override val kind get() = "keys"

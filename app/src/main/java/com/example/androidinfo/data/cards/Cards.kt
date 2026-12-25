@@ -52,7 +52,7 @@ object Cards {
             card(r, "storage", "Storage", live.storage) { StorageCard.section(it) },
             card(r, "displays", "Displays", static.displays) { DisplayCard.section(it, static.features) },
             card(r, "cameras", "Cameras", static.cameras) { CameraCard.section(it, gates) },
-            card(r, "audio", "Audio", static.audio) { AudioCard.section(it, static.features, build) },
+            card(r, "audio", "Audio", static.audio) { AudioCard.section(it, static.features, build, gates) },
             card(r, "codecs", "Media codecs", static.codecs) { CodecCard.section(it) },
             card(r, "input", "Input and haptics", static.input) { InputCard.section(it, static.features, build) },
             ScannerCard.section(static.features),

@@ -78,6 +78,7 @@ button and the requests are all derived from it, and a unit test fails if the ma
 | Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older; IMEI on Android 9 and older |
 | Nearby devices (Android 12+) | Bluetooth: device name, paired devices. Printers: paired Bluetooth printers |
 | Camera | Cameras: the *Camera preview* test. Asked for only when you tap that test, never by the key button |
+| Microphone | Audio: the *Microphone test*. Asked for only when you tap that test, never by the key button |
 
 - If you choose *approximate* location, Position is shown and the rows needing precise location keep
   their prompt; tapping one offers the upgrade.
@@ -100,7 +101,7 @@ and anyone who connects the device over USB can read it.
 ## Hardware tests
 
 Tests that show the hardware works, not only that it is declared. Each is in the card of the hardware it tests.
-Nothing runs until you tap it. The camera preview asks for camera access the first time; a Bluetooth printer uses the
+Nothing runs until you tap it. The camera preview and the microphone test ask for access the first time; a Bluetooth printer uses the
 Bluetooth access the Printers card already asks for, and for a USB printer Android shows its own dialog.
 
 - **Identify displays** (Displays) shows each display's number, name and resolution on it, over a dimmed
@@ -112,6 +113,7 @@ Bluetooth access the Printers card already asks for, and for a USB printer Andro
   On a second display, such as a customer display, these need its consent to show content from apps. The buttons
   are then on the main screen. Android itself may explain how to leave full screen the first time.
 - **Camera preview** (Cameras) shows a camera's live picture. Nothing is recorded or saved.
+- **Microphone test** (Audio) shows how loud the sound is now and the loudest so far. Nothing is recorded or saved.
 - **Flashlight test** (Cameras) switches a camera's light on and off. It goes off when the test closes.
 - **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
   set, and names the output Android used.
@@ -162,7 +164,7 @@ adb logcat -s AndroidInfo
 |---|---|
 | Error | A card could not be built (a bug in this app), with stack trace |
 | Warning | A whole reader failed; an unexpected exception inside a single reading; two sources that disagree (for example settings saying USB debugging is off while the USB configuration includes `adb`) |
-| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared or saved (size only), or why saving failed, hardware tests and whether they succeeded (never what a card said, what was typed or scanned, what a sensor reported, or which printer) |
+| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared or saved (size only), or why saving failed, hardware tests and whether they succeeded (never what a card said, what was typed or scanned, what a sensor or the microphone picked up, or which printer) |
 | Debug | Readings the device refused, as expected on many devices (no permission, no such file), and how long each refresh took. Debug builds only |
 
 Each distinct failure is logged once per run, with the code location or file path and the exception.

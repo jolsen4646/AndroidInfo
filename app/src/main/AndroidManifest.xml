@@ -24,11 +24,14 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- For the camera preview, asked for when that test is tapped. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- For the microphone test, asked for when it is tapped. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- The app only reports on this hardware, so none of it is required. -->
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />

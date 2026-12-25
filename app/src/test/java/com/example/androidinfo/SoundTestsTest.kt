@@ -1,10 +1,14 @@
 package com.example.androidinfo
 
+import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoAction
+import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.cards.AudioCard
 import com.example.androidinfo.data.readers.AudioDeviceSnapshot
+import com.example.androidinfo.tests.SoundLevel
 import com.example.androidinfo.tests.Tone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,7 +34,21 @@ class SoundTestsTest {
 
     @Test
     fun onlySoundHardwareThatIsThereIsTested() {
-        assertEquals(listOf(InfoAction.TestSpeaker), AudioCard.testRows(listOf(speaker)).map { it.action })
-        assertTrue(AudioCard.testRows(listOf()).isEmpty())
+        val access = Gates(null).of(PermissionGroup.MICROPHONE)
+        fun tests(vararg devices: AudioDeviceSnapshot) = AudioCard.testRows(devices.toList(), access).map { it.action }
+        assertEquals(listOf(InfoAction.TestSpeaker), tests(speaker))
+        assertEquals(listOf(InfoAction.TestMicrophone), tests(speaker.copy(type = 15, output = false)))
+        assertEquals("A phone line is not a microphone", listOf<InfoAction>(), tests(speaker.copy(type = 18, output = false)))
+        assertTrue(tests().isEmpty())
+    }
+
+    @Test
+    fun loudnessIsMeasuredAgainstTheLoudestPossible() {
+        assertEquals(0f, SoundLevel.decibels(ShortArray(100) { -32_768 }, 100)!!, 0.01f)
+        assertEquals(-20f, SoundLevel.decibels(ShortArray(100) { 3_277 }, 100)!!, 0.01f)
+        assertNull("Only zeros", SoundLevel.decibels(ShortArray(100), 100))
+        assertNull("Leftovers after the count are ignored", SoundLevel.decibels(ShortArray(100) { if (it < 50) 0 else 9 }, 50))
+        assertEquals(1f, SoundLevel.fraction(0f))
+        assertEquals(0f, SoundLevel.fraction(-90f))
     }
 }
