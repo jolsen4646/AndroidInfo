@@ -11,7 +11,6 @@ import com.example.androidinfo.data.guarded
 
 /** Listens to every sensor at once. The values are for the screen only: never logged. */
 class SensorTest(context: Context) : SensorEventListener {
-    /** [value] is null until the sensor has sent something. */
     data class Reading(val name: String, val value: String)
 
     private val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager

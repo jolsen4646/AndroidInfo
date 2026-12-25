@@ -53,6 +53,11 @@ sealed interface InfoAction {
         override val kind get() = "flashlight"
     }
 
+    /** Shows what every sensor reports, as it changes. */
+    data object TestSensors : DeviceTest {
+        override val kind get() = "sensors"
+    }
+
     /** Vibrates once, straight away. */
     data object TestVibration : InfoAction
 

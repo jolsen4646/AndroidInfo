@@ -13,6 +13,7 @@ class SensorValuesTest {
     @Test
     fun knownSensorsHaveUnits() {
         assertEquals("x 0.00  y 9.81  z -0.12 m/s²", SensorValues.describe(1, listOf(-0.001f, 9.81f, -0.123f)))
+        assertEquals("-1.00e+30 °C", SensorValues.describe(13, listOf(-1e30f)))
         assertEquals("120.00 lx", SensorValues.describe(5, listOf(120f, 0f, 0f)))
         assertEquals("4711 steps since the last restart", SensorValues.describe(19, listOf(4711f)))
     }

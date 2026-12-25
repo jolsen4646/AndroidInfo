@@ -2,11 +2,10 @@ package com.example.androidinfo.tests
 
 import android.hardware.Sensor
 import java.util.Locale
+import kotlin.math.abs
 
 /** Turns a sensor's numbers into text. Pure; the `Sensor.TYPE_*` values are constants. */
 object SensorValues {
-    /** Sensors the maker has added start here, and nobody says what their numbers mean. */
-    private const val FIRST_PRIVATE_TYPE = Sensor.TYPE_DEVICE_PRIVATE_BASE
     private const val VALUES_SHOWN = 6
 
     fun describe(type: Int, values: List<Float>): String = when (type) {
@@ -40,8 +39,7 @@ object SensorValues {
         values.take(VALUES_SHOWN).joinToString(", ", postfix = if (values.size > VALUES_SHOWN) ", …" else "", transform = ::number)
             .ifEmpty { "Event without a value" }
 
-    /** Adding zero turns -0.0 into 0.0, which would otherwise flicker. */
-    private fun number(value: Float): String = String.format(Locale.US, "%.2f", value).let { if (it == "-0.00") "0.00" else it }
-
-    fun isPrivate(type: Int): Boolean = type >= FIRST_PRIVATE_TYPE
+    /** Without "-0.00", which would flicker on a device that lies still. Some send huge placeholders, such as -1e30. */
+    private fun number(value: Float): String =
+        String.format(Locale.US, if (abs(value) < 1e7f) "%.2f" else "%.2e", value).let { if (it == "-0.00") "0.00" else it }
 }

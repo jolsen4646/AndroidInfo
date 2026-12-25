@@ -121,6 +121,7 @@ printer Android shows its own dialog.
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
   size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys
   on protected memory. If a card is already on the reader and is not found, lift it and hold it there again.
+- **Live sensor values** (Sensors) shows what every sensor reports while the test is open.
 - **Print text test** and **Print image test** send the Android logo to a receipt printer, as ASCII
   characters or as a raster image, using ESC/POS commands. Android cannot say whether a printer
   understands them, and printers rarely confirm anything, so the app says "Sent" and you check the paper.
@@ -160,7 +161,7 @@ adb logcat -s AndroidInfo
 |---|---|
 | Error | A card could not be built (a bug in this app), with stack trace |
 | Warning | A whole reader failed; an unexpected exception inside a single reading; two sources that disagree (for example settings saying USB debugging is off while the USB configuration includes `adb`) |
-| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared or saved (size only), or why saving failed, hardware tests and whether they succeeded (never what a card said, what was typed or scanned, or which printer) |
+| Info | Permission requests and their outcome by group, Settings opened, GPS listening started and stopped, report shared or saved (size only), or why saving failed, hardware tests and whether they succeeded (never what a card said, what was typed or scanned, what a sensor reported, or which printer) |
 | Debug | Readings the device refused, as expected on many devices (no permission, no such file), and how long each refresh took. Debug builds only |
 
 Each distinct failure is logged once per run, with the code location or file path and the exception.
