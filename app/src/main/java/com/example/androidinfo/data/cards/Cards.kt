@@ -36,6 +36,7 @@ object Cards {
                     static.features, static.security,
                 )
             },
+            safely(HardwareTestsCard.ID, HardwareTestsCard.TITLE) { HardwareTestsCard.section(static, gates) },
             safely("device", "Device") { DeviceCard.section(build, static.system, live.uptimeMs) },
             // IDENTIFIERS-CARD: disabled, see the note in data/AppPermissions.kt.
             // card(r, "identifiers", IdentifiersCard.TITLE, static.identifiers, id = IdentifiersCard.ID) {
@@ -50,9 +51,9 @@ object Cards {
             card(r, "gpu", "GPU", static.gpu) { GpuCard.section(it, static.features, build) },
             card(r, "memory", "Memory", live.memory) { MemoryCard.section(it) },
             card(r, "storage", "Storage", live.storage) { StorageCard.section(it) },
-            card(r, "displays", "Displays", static.displays) { DisplayCard.section(it, static.features) },
-            card(r, "cameras", "Cameras", static.cameras) { CameraCard.section(it, gates) },
-            card(r, "audio", "Audio", static.audio) { AudioCard.section(it, static.features, build, gates) },
+            card(r, "displays", "Displays", static.displays) { DisplayCard.section(it) },
+            card(r, "cameras", "Cameras", static.cameras) { CameraCard.section(it) },
+            card(r, "audio", "Audio", static.audio) { AudioCard.section(it, static.features, build) },
             card(r, "codecs", "Media codecs", static.codecs) { CodecCard.section(it) },
             card(r, "input", "Input and haptics", static.input) { InputCard.section(it, static.features, build) },
             ScannerCard.section(static.features),

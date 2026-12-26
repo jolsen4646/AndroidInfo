@@ -1,11 +1,10 @@
 package com.example.androidinfo
 
 import com.example.androidinfo.data.InfoAction
-import com.example.androidinfo.data.cards.DisplayCard
+import com.example.androidinfo.data.cards.HardwareTestsCard
 import com.example.androidinfo.data.readers.DisplaySnapshot
 import com.example.androidinfo.tests.TestPattern
 import com.example.androidinfo.tests.TouchGrid
-import com.example.androidinfo.ui.ReportExporter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,18 +57,18 @@ class DisplayTestsTest {
         DisplaySnapshot(id, "Screen", 720, 1600, 320, 300f, 300f, 2f, 60f, listOf(), 0, 2, null, null, null, null)
 
     @Test
-    fun everyDisplayHasTestsAndTheReportHasNone() {
-        val section = DisplayCard.section(listOf(display(0), display(11)), null)
-        val actions = section.groups.flatMap { it.items }.mapNotNull { it.action }
+    fun patternsCoverAllDisplaysAndEachHasItsOwnTouchTest() {
+        val rows = HardwareTestsCard.displays(listOf(display(0), display(11)), null)
         assertEquals(
             listOf(
-                InfoAction.TestPatterns(0), InfoAction.TestTouch(0),
-                InfoAction.TestPatterns(11), InfoAction.TestTouch(11),
-                InfoAction.IdentifyDisplays,
+                InfoAction.IdentifyDisplays, InfoAction.TestPatterns,
+                InfoAction.TestTouch(0), InfoAction.TestTouch(11),
             ),
-            actions,
+            rows.map { it.action },
         )
-        val json = ReportExporter.toJson(listOf(section), "2026-12-24T00:00:00Z")
-        assertFalse("Touch test" in json || "Test patterns" in json || "All displays" in json)
+        assertEquals("Display 11 (Screen): If this display has touch", rows.last().value)
+        val only = HardwareTestsCard.displays(listOf(display(0)), null)
+        assertEquals("With one display there is nothing to tell apart", "Finds places that do not respond", only.last().value)
+        assertFalse("all displays" in only[1].value)
     }
 }

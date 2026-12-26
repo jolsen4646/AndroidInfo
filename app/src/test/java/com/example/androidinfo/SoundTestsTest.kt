@@ -2,8 +2,7 @@ package com.example.androidinfo
 
 import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoAction
-import com.example.androidinfo.data.PermissionGroup
-import com.example.androidinfo.data.cards.AudioCard
+import com.example.androidinfo.data.cards.HardwareTestsCard
 import com.example.androidinfo.data.readers.AudioDeviceSnapshot
 import com.example.androidinfo.tests.SoundLevel
 import com.example.androidinfo.tests.Tone
@@ -34,8 +33,7 @@ class SoundTestsTest {
 
     @Test
     fun onlySoundHardwareThatIsThereIsTested() {
-        val access = Gates(null).of(PermissionGroup.MICROPHONE)
-        fun tests(vararg devices: AudioDeviceSnapshot) = AudioCard.testRows(devices.toList(), access).map { it.action }
+        fun tests(vararg devices: AudioDeviceSnapshot) = HardwareTestsCard.sound(devices.toList(), Gates(null)).map { it.action }
         assertEquals(listOf(InfoAction.TestSpeaker), tests(speaker))
         assertEquals(listOf(InfoAction.TestMicrophone), tests(speaker.copy(type = 15, output = false)))
         assertEquals("A phone line is not a microphone", listOf<InfoAction>(), tests(speaker.copy(type = 18, output = false)))

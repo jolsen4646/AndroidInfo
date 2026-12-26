@@ -3,17 +3,14 @@ package com.example.androidinfo.data.cards
 import android.content.pm.PackageManager
 import com.example.androidinfo.data.Formatters
 import com.example.androidinfo.data.Gates
-import com.example.androidinfo.data.InfoAction
-import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
-import com.example.androidinfo.data.PrintJob
-import com.example.androidinfo.data.PrinterTarget
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.BluetoothSnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.PairedDeviceSnapshot
 import com.example.androidinfo.data.readers.PrinterSnapshot
+import com.example.androidinfo.data.readers.UsbDeviceSnapshot
 import com.example.androidinfo.data.readers.UsbSnapshot
 import com.example.androidinfo.data.yesNo
 
@@ -49,9 +46,6 @@ object PrinterCard {
                             services.joinToString("\n") { "${it.label} (${it.packageName})" }.ifEmpty { "None installed" }
                         }
                     }
-                    if (features?.has(PackageManager.FEATURE_PRINTING) == true) {
-                        item(InfoItem("Print a test page", "Opens Android's print dialog", action = InfoAction.PrintTestPage))
-                    }
                 },
                 // Without an adapter there is nothing a permission could unlock.
                 bluetooth?.let {
@@ -67,7 +61,7 @@ object PrinterCard {
                     }
                 },
                 group("USB printers") {
-                    val usbPrinters = usb?.devices?.filter { it.hasClass(USB_CLASS_PRINTER) }
+                    val usbPrinters = usb?.devices?.filter(::isPrinter)
                     if (usbPrinters.isNullOrEmpty()) row("USB printers") { usbPrinters?.let { "None connected" } }
                     for (printer in usbPrinters.orEmpty()) {
                         item(
@@ -78,27 +72,10 @@ object PrinterCard {
                         )
                     }
                 },
-                testRows(bluetooth, usb).ifEmpty { null }?.let { InfoGroup("Tests", it) },
             ),
         )
 
-    /** The tests for every receipt printer the app can reach. */
-    fun testRows(bluetooth: BluetoothSnapshot?, usb: UsbSnapshot?): List<InfoItem> {
-        val paired = bluetooth?.pairedDevices.orEmpty().filter(::isPrinter)
-            .mapNotNull { device -> device.address?.let { (device.name?.ifBlank { null } ?: "Unnamed printer") to PrinterTarget.Bluetooth(it) } }
-        val attached = usb?.devices.orEmpty().filter { it.hasClass(USB_CLASS_PRINTER) }
-            .map { (it.product ?: it.manufacturer ?: "USB printer") to PrinterTarget.Usb(it.path) }
-        return (paired + attached).flatMap { [name, target] ->
-            listOf(
-                row(name, target, PrintJob.TEXT, "logo in ASCII characters"),
-                row(name, target, PrintJob.IMAGE, "logo as a raster image. A printer without raster support may print stray characters"),
-                row(name, target, PrintJob.DRAWER, "for a drawer connected to this printer. Prints nothing"),
-            )
-        }
-    }
-
-    private fun row(name: String, target: PrinterTarget, job: PrintJob, detail: String) =
-        InfoItem(job.title, "$name: $detail", action = InfoAction.TestPrint(name, target, job))
+    fun isPrinter(device: UsbDeviceSnapshot): Boolean = device.hasClass(USB_CLASS_PRINTER)
 
     /**
      * By its declared class, or by name: built-in printers often declare no useful class.

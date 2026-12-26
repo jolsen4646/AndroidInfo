@@ -1,15 +1,18 @@
 package com.example.androidinfo
 
+import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.PermissionGroup
+import com.example.androidinfo.data.PermissionState
 import com.example.androidinfo.data.PrinterTarget
-import com.example.androidinfo.data.cards.NfcCard
-import com.example.androidinfo.data.cards.PrinterCard
+import com.example.androidinfo.data.cards.HardwareTestsCard
 import com.example.androidinfo.data.readers.BluetoothSnapshot
 import com.example.androidinfo.data.readers.NfcSnapshot
 import com.example.androidinfo.data.readers.PairedDeviceSnapshot
+import com.example.androidinfo.data.readers.PermissionsSnapshot
 import com.example.androidinfo.tests.EscPos
 import com.example.androidinfo.tests.Ndef
 import com.example.androidinfo.ui.ReportExporter
@@ -77,31 +80,37 @@ class HardwareTestsTest {
 
     private fun bluetooth(vararg devices: PairedDeviceSnapshot) = BluetoothSnapshot(true, null, null, "Me", devices.toList())
 
+    private fun printers(bluetooth: BluetoothSnapshot?, state: PermissionState) = HardwareTestsCard.printers(
+        bluetooth, null, null, Gates(PermissionsSnapshot(mapOf(PermissionGroup.BLUETOOTH to state), state)),
+    )
+
     @Test
     fun onlyPrintersThatCanBeReachedGetTests() {
         val printer = PairedDeviceSnapshot("InnerPrinter", 1, null, address = "ADDRESS-1")
-        val rows = PrinterCard.testRows(bluetooth(printer, PairedDeviceSnapshot("Buds", 3, 0x0400, address = "ADDRESS-2")), null)
+        val rows = printers(bluetooth(printer, PairedDeviceSnapshot("Buds", 3, 0x0400, address = "ADDRESS-2")), PermissionState.GRANTED)
         assertEquals(listOf("Print text test", "Print image test", "Open cash drawer"), rows.map { it.label })
         assertEquals(PrinterTarget.Bluetooth("ADDRESS-1"), (rows[0].action as InfoAction.TestPrint).target)
         assertFalse(rows.any { "00:11" in it.value })
-        // No Bluetooth access: no paired devices, so nothing to offer.
-        assertTrue(PrinterCard.testRows(bluetooth().copy(pairedDevices = null), null).isEmpty())
+        // No Bluetooth access: no paired devices, so the row asks for it. No adapter: nothing to ask for.
+        val locked = printers(bluetooth().copy(pairedDevices = null), PermissionState.NOT_GRANTED)
+        assertEquals(InfoAction.RequestPermission(PermissionGroup.BLUETOOTH), locked.single().action)
+        assertTrue(printers(null, PermissionState.NOT_GRANTED).isEmpty())
     }
 
     @Test
     fun anNfcTestSaysWhenNfcIsOff() {
         val nfc = NfcSnapshot(adapterPresent = true, enabled = false, secureNfc = null, antenna = null)
-        assertEquals("Switch NFC on first", NfcCard.testRow(nfc).value)
-        assertEquals("Tap, then hold a card to the device", NfcCard.testRow(nfc.copy(enabled = true)).value)
+        assertEquals("Switch NFC on first", HardwareTestsCard.nfc(nfc).single().value)
+        assertEquals("Tap, then hold a card to the device", HardwareTestsCard.nfc(nfc.copy(enabled = true)).single().value)
     }
 
     @Test
     fun testsAreNotInTheReport() {
-        val nfc = NfcCard.testRow(NfcSnapshot(adapterPresent = true, enabled = true, secureNfc = null, antenna = null))
-        val section = InfoSection("basics", "Basics", listOf(InfoGroup(null, listOf(InfoItem("Device", "X"))), InfoGroup("Hardware tests", listOf(nfc))))
-        val json = ReportExporter.toJson(listOf(section), "2026-12-24T00:00:00Z")
-        assertTrue("\"Device\"" in json)
-        assertFalse("Hardware tests" in json)
-        assertFalse("Test NFC reader" in json)
+        val basics = InfoSection("basics", "Basics", listOf(InfoGroup(null, listOf(InfoItem("Device", "X")))))
+        // The row that waits for Bluetooth access would be reported in any other card.
+        val rows = printers(bluetooth().copy(pairedDevices = null), PermissionState.NOT_GRANTED)
+        val tests = InfoSection(HardwareTestsCard.ID, HardwareTestsCard.TITLE, listOf(InfoGroup("Printers", rows)))
+        val time = "2026-12-24T00:00:00Z"
+        assertEquals(ReportExporter.toJson(listOf(basics), time), ReportExporter.toJson(listOf(basics, tests), time))
     }
 }

@@ -120,9 +120,9 @@ Recognise a report by its `format` field, not by its file name.
 ## What is left out
 
 - **The Barcode scanner card** (`scanner`), on devices whose feature list names no scanner. It is the
-  only card that can be missing.
-- **Button rows**, such as "Show antenna location" and the hardware tests, and groups that hold nothing
-  else. Test results are never in the report.
+  only card with information that can be missing.
+- **The Hardware tests card**, always: it holds only buttons. Test results are never in the report.
+- **Button rows** in other cards, such as "Show antenna location", and groups that hold nothing else.
 - **Rows that do not apply to the Android version**, e.g. Wireless debugging before Android 11.
 
 Rows waiting for a permission are *not* left out: they appear with `"value": null` and

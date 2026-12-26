@@ -1,7 +1,7 @@
 package com.example.androidinfo
 
 import com.example.androidinfo.data.InfoAction
-import com.example.androidinfo.data.cards.SensorCard
+import com.example.androidinfo.data.cards.HardwareTestsCard
 import com.example.androidinfo.data.readers.SensorSnapshot
 import com.example.androidinfo.tests.SensorValues
 import org.junit.Assert.assertEquals
@@ -35,7 +35,7 @@ class SensorValuesTest {
 
     @Test
     fun aDeviceWithoutSensorsHasNothingToTest() {
-        fun actions(sensors: List<SensorSnapshot>) = SensorCard.section(sensors).groups.flatMap { it.items }.mapNotNull { it.action }
+        fun actions(sensors: List<SensorSnapshot>) = HardwareTestsCard.sensors(sensors).map { it.action }
         assertTrue(actions(listOf()).isEmpty())
         assertEquals(listOf(InfoAction.TestSensors), actions(listOf(SensorSnapshot("Light", "X", "android.sensor.light", 1f, 1f, false))))
     }

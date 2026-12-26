@@ -72,50 +72,61 @@ fun IdentifyDisplays(onClose: () -> Unit) {
     }
 }
 
-/** One pattern after another on display [displayId]; closes after the last. */
+/**
+ * One pattern after another, each on every display at once, so that the displays can also be
+ * compared. A tap on any of them moves all of them on; the test closes after the last pattern.
+ */
 @Composable
-fun PatternTest(displayId: Int, onClose: () -> Unit) {
+fun PatternTest(onClose: () -> Unit) {
     val activity = LocalActivity.current ?: return
     var pattern by rememberSaveable { mutableStateOf(TestPattern.BLACK) }
+    var refused by remember { mutableStateOf(setOf<Int>()) }
+    var hint by remember { mutableStateOf(true) }
     fun next() {
         pattern = pattern.next() ?: return onClose()
     }
-    if (displayId == activity.displayId()) {
-        BackHandler(onBack = onClose)
-        HideSystemBars(activity)
-        var hint by rememberSaveable { mutableStateOf(true) }
-        LaunchedEffect(Unit) {
-            delay(HINT_MS)
-            hint = false
+    BackHandler(onBack = onClose)
+    HideSystemBars(activity)
+    LaunchedEffect(pattern) {
+        hint = true
+        delay(HINT_MS)
+        hint = false
+    }
+    val displays = connectedDisplays(activity)
+    for (display in displays) {
+        if (display.displayId == activity.displayId()) continue
+        key(display.displayId) {
+            var view by remember { mutableStateOf<PatternView?>(null) }
+            OnSecondScreen(
+                activity,
+                display,
+                onBack = onClose,
+                onRefused = { refused += display.displayId },
+                make = { context -> PatternView(context, ::next).also { view = it } },
+            )
+            LaunchedEffect(view, pattern) { view?.pattern = pattern }
         }
-        Box(Modifier.fillMaxSize()) {
-            AndroidView(factory = { PatternView(it, ::next) }, update = { it.pattern = pattern }, modifier = Modifier.fillMaxSize())
-            if (hint) {
-                Text(
-                    "Tap for the next pattern. Back closes the test.",
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .safeDrawingPadding()
-                        .padding(24.dp)
-                        .background(Color.Black)
-                        .padding(8.dp),
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+    }
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(factory = { PatternView(it, ::next) }, update = { it.pattern = pattern }, modifier = Modifier.fillMaxSize())
+        if (hint) {
+            val lines = listOf(
+                "${pattern.title} (${pattern.ordinal + 1} of ${TestPattern.entries.size}): ${pattern.lookFor}.",
+                "Tap ${if (displays.size > 1) "any display" else "the screen"} for the next pattern. Back closes the test.",
+            ) + displays.filter { it.displayId in refused }.map { "Display ${it.displayId} does not take content from apps, so it is not tested." }
+            Text(
+                lines.joinToString("\n"),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .safeDrawingPadding()
+                    .padding(24.dp)
+                    .background(Color.Black)
+                    .padding(8.dp),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
-    } else {
-        SecondScreenTest(
-            activity,
-            displayId,
-            title = "Test patterns",
-            text = "${pattern.title} (${pattern.ordinal + 1} of ${TestPattern.entries.size})\n\n${pattern.lookFor}.",
-            onClose = onClose,
-            onNext = ::next,
-            make = { PatternView(it, ::next) },
-            update = { it.pattern = pattern },
-        )
     }
 }
 
@@ -135,45 +146,25 @@ fun TouchTest(displayId: Int, onClose: () -> Unit) {
             text = "Touch every square on the other display.\n\n$summary\n\n" +
                 "If nothing happens there, it has no touch, or does not pass it on to apps.",
             onClose = onClose,
-            onNext = null,
             make = { TouchView(it, "Touch every square", onChange = { text -> summary = text }, onHold = onClose) },
-            update = {},
         )
     }
 }
 
-/** [make]'s View on another display, with the controls here, since that display may have no touch. */
+/** [make]'s View on another display, with the control here, since that display may have no touch. */
 @Composable
-private fun <T : View> SecondScreenTest(
-    activity: Activity,
-    displayId: Int,
-    title: String,
-    text: String,
-    onClose: () -> Unit,
-    onNext: (() -> Unit)?,
-    make: (Context) -> T,
-    update: (T) -> Unit,
-) {
+private fun SecondScreenTest(activity: Activity, displayId: Int, title: String, text: String, onClose: () -> Unit, make: (Context) -> View) {
     val display = connectedDisplays(activity).firstOrNull { it.displayId == displayId }
     var refused by remember { mutableStateOf(false) }
-    var view by remember { mutableStateOf<T?>(null) }
     if (display != null && !refused) {
-        OnSecondScreen(
-            activity,
-            display,
-            onBack = onClose,
-            onRefused = { refused = true },
-            make = { context -> make(context).also { view = it } },
-        )
+        OnSecondScreen(activity, display, onBack = onClose, onRefused = { refused = true }, make = make)
     }
-    LaunchedEffect(view, text) { view?.let(update) }
     val problem = if (display == null) GONE else if (refused) REFUSED else null
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
         text = { Text(problem ?: text) },
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
-        dismissButton = { if (onNext != null && problem == null) TextButton(onClick = onNext) { Text("Next") } },
     )
 }
 

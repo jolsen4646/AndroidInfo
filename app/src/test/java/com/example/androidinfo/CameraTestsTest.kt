@@ -2,16 +2,16 @@ package com.example.androidinfo
 
 import com.example.androidinfo.data.Gates
 import com.example.androidinfo.data.InfoAction
+import com.example.androidinfo.data.InfoGroup
+import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.PermissionState
-import com.example.androidinfo.data.cards.CameraCard
 import com.example.androidinfo.data.cards.Cards
+import com.example.androidinfo.data.cards.HardwareTestsCard
 import com.example.androidinfo.data.readers.CameraSnapshot
 import com.example.androidinfo.data.readers.PermissionsSnapshot
 import com.example.androidinfo.tests.PreviewFit
-import com.example.androidinfo.ui.ReportExporter
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,23 +21,22 @@ class CameraTestsTest {
         "0", 1, null, null, null, null, null, null, null, null, null, null, flash, null, null, listOf(), null, null, null, null, null,
     )
 
-    private fun card(flash: Boolean, state: PermissionState) =
-        CameraCard.section(listOf(camera(flash)), Gates(PermissionsSnapshot(mapOf(PermissionGroup.CAMERA to state), state)))
+    private fun rows(flash: Boolean, state: PermissionState) =
+        HardwareTestsCard.cameras(listOf(camera(flash)), Gates(PermissionsSnapshot(mapOf(PermissionGroup.CAMERA to state), state)))
 
     @Test
     fun theLightIsTestedOnlyWhereThereIsOne() {
-        fun actions(flash: Boolean) = card(flash, PermissionState.GRANTED).groups.flatMap { it.items }.mapNotNull { it.action }
+        fun actions(flash: Boolean) = rows(flash, PermissionState.GRANTED).map { it.action }
         assertEquals(listOf(InfoAction.TestCamera("0"), InfoAction.TestFlashlight("0")), actions(true))
         assertEquals(listOf(InfoAction.TestCamera("0")), actions(false))
     }
 
-    /** It unlocks a test, not information, so "Allow all" does not ask for it, nor does the report mention it. */
+    /** It unlocks a test, not information, so "Allow all" does not ask for it. */
     @Test
     fun thePreviewSaysWhatItNeedsButIsNotALockedRow() {
-        val section = card(false, PermissionState.NOT_GRANTED)
-        assertEquals("Tap to allow camera access", section.groups.single().items.last().value)
-        assertTrue(Cards.lockedGroups(listOf(section)).isEmpty())
-        assertFalse("camera access" in ReportExporter.toJson(listOf(section), "2026-12-24T00:00:00Z"))
+        val rows = rows(false, PermissionState.NOT_GRANTED)
+        assertEquals("Camera 0 (Back): Tap to allow camera access", rows.single().value)
+        assertTrue(Cards.lockedGroups(listOf(InfoSection("tests", "", listOf(InfoGroup(null, rows))))).isEmpty())
         assertEquals(PermissionGroup.CAMERA, InfoAction.TestCamera("0").needs)
         assertNull(InfoAction.TestFlashlight("0").needs)
     }

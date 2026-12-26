@@ -33,7 +33,8 @@ sealed interface InfoAction {
         override val kind get() = "identify displays"
     }
 
-    data class TestPatterns(val displayId: Int) : DeviceTest {
+    /** Shows one pattern after another, each on every display at once. */
+    data object TestPatterns : DeviceTest {
         override val kind get() = "patterns"
     }
 

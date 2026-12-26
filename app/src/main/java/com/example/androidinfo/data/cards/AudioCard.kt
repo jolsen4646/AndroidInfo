@@ -6,13 +6,8 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MicrophoneInfo
 import com.example.androidinfo.data.Api
-import com.example.androidinfo.data.Gate
-import com.example.androidinfo.data.Gates
-import com.example.androidinfo.data.InfoAction
-import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
-import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.group
 import com.example.androidinfo.data.readers.AudioDeviceSnapshot
 import com.example.androidinfo.data.readers.AudioSnapshot
@@ -26,7 +21,7 @@ object AudioCard {
     /** `AudioDeviceInfo.TYPE_ECHO_REFERENCE`, which apps are given but the public SDK does not name. */
     private const val TYPE_ECHO_REFERENCE = 28
 
-    fun section(audio: AudioSnapshot, features: FeaturesSnapshot?, build: BuildInfo, gates: Gates): InfoSection {
+    fun section(audio: AudioSnapshot, features: FeaturesSnapshot?, build: BuildInfo): InfoSection {
         val outputs = audio.devices.filter { it.output }
         val inputs = audio.devices.filterNot { it.output }
         return InfoSection(
@@ -76,19 +71,13 @@ object AudioCard {
                         item(InfoItem(streamName(volume.stream), "${volume.current} of ${volume.max}", fraction?.coerceIn(0f, 1f)))
                     }
                 },
-                testRows(audio.devices, gates.of(PermissionGroup.MICROPHONE)).ifEmpty { null }?.let { InfoGroup("Tests", it) },
             ),
         )
     }
 
-    fun testRows(devices: List<AudioDeviceSnapshot>, access: Gate): List<InfoItem> = listOfNotNull(
-        InfoItem("Speaker test", "Plays a tone on the left, the right or both", action = InfoAction.TestSpeaker)
-            .takeIf { devices.any { it.output } },
-        InfoItem("Microphone test", if (access.open) "Shows how loud it is. Nothing is recorded" else access.prompt, action = InfoAction.TestMicrophone)
-            .takeIf { devices.any { !it.output && it.type in MICROPHONE_TYPES } },
-    )
-
     /** The other inputs, such as a phone call or the radio, are not microphones. */
+    fun isMicrophone(device: AudioDeviceSnapshot): Boolean = !device.output && device.type in MICROPHONE_TYPES
+
     private val MICROPHONE_TYPES = setOf(
         AudioDeviceInfo.TYPE_BUILTIN_MIC, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
         AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET,

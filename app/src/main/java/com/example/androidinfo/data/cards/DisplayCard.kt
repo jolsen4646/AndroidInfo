@@ -1,29 +1,23 @@
 package com.example.androidinfo.data.cards
 
 import com.example.androidinfo.data.Formatters
-import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoGroup
-import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.group
-import android.content.pm.PackageManager
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.Surface
 import com.example.androidinfo.data.readers.DisplaySnapshot
-import com.example.androidinfo.data.readers.FeaturesSnapshot
 import java.util.Locale
 
 object DisplayCard {
-    fun section(displays: List<DisplaySnapshot>, features: FeaturesSnapshot?): InfoSection = InfoSection(
+    fun section(displays: List<DisplaySnapshot>): InfoSection = InfoSection(
         id = "displays",
         title = "Displays",
-        groups = displays.map { displayGroup(it, features) } + group("All displays") {
-            item(InfoItem("Identify displays", "Shows each display's number on it", action = InfoAction.IdentifyDisplays))
-        },
+        groups = displays.map(::displayGroup),
     )
 
-    private fun displayGroup(display: DisplaySnapshot, features: FeaturesSnapshot?): InfoGroup =
+    private fun displayGroup(display: DisplaySnapshot): InfoGroup =
         group("Display ${display.id}: ${display.name}") {
             row("Resolution") { "${display.widthPx} × ${display.heightPx} px" }
             row("Pixel density") { "${display.densityDpi} dpi (${densityBucket(display.densityDpi)})" }
@@ -51,13 +45,6 @@ object DisplayCard {
             display.wideColorGamut?.let { row("Wide colour gamut") { it } }
             display.cutout?.let { row("Cutout") { it } }
             display.roundedCorners?.let { row("Rounded corners") { it } }
-            item(InfoItem("Test patterns", "Colours, gradients, grid and fine lines", action = InfoAction.TestPatterns(display.id)))
-            // Android does not say whether a second display has touch.
-            if (!display.isDefault) {
-                item(InfoItem("Touch test", "If this display has touch", action = InfoAction.TestTouch(display.id)))
-            } else if (features?.has(PackageManager.FEATURE_TOUCHSCREEN) != false) {
-                item(InfoItem("Touch test", "Finds places that do not respond", action = InfoAction.TestTouch(display.id)))
-            }
         }
 
     /** Null when the reported density cannot be used. Shared with the summary card, so the two agree. */

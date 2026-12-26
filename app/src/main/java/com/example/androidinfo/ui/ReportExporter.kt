@@ -7,13 +7,14 @@ import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoGroup
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
+import com.example.androidinfo.data.cards.HardwareTestsCard
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 /**
- * The shared or saved report: every card as JSON. The format is documented in docs/REPORT_FORMAT.md and
+ * The shared or saved report: every card but the hardware tests, as JSON. The format is documented in docs/REPORT_FORMAT.md and
  * pinned by ReportFormatTest; change all three together, and raise [FORMAT_VERSION] when a
  * consumer written for the old shape would break.
  */
@@ -23,13 +24,14 @@ object ReportExporter {
 
     /** [generatedAt] is an ISO-8601 UTC time, e.g. 2026-12-12T20:25:03Z. */
     fun toJson(sections: List<InfoSection>, generatedAt: String): String = buildString {
+        val cards = sections.filter { it.id != HardwareTestsCard.ID } // Buttons only.
         append("{\n")
         append("  \"format\": ${quote(FORMAT)},\n")
         append("  \"formatVersion\": $FORMAT_VERSION,\n")
         append("  \"title\": ${quote(title(sections))},\n")
         append("  \"generatedAt\": ${quote(generatedAt)},\n")
         append("  \"cards\": [")
-        sections.forEachIndexed { cardIndex, section ->
+        cards.forEachIndexed { cardIndex, section ->
             append(if (cardIndex == 0) "\n" else ",\n")
             append("    {\n")
             append("      \"id\": ${quote(section.id)},\n")
@@ -52,11 +54,11 @@ object ReportExporter {
             append(if (groups.isEmpty()) "]\n" else "\n      ]\n")
             append("    }")
         }
-        append(if (sections.isEmpty()) "]\n" else "\n  ]\n")
+        append(if (cards.isEmpty()) "]\n" else "\n  ]\n")
         append("}\n")
     }
 
-    /** Button rows ("Show antenna location", the tests) are not data and are left out, as is a group of nothing else. */
+    /** Button rows ("Show antenna location") are not data and are left out, as is a group of nothing else. */
     private fun withoutButtons(group: InfoGroup): InfoGroup? {
         val rows = group.items.filter { it.action == null || it.action is InfoAction.RequestPermission }
         return if (rows.isEmpty() && group.items.isNotEmpty()) null else group.copy(items = rows)

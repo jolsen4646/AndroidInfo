@@ -150,7 +150,7 @@ class GatedRowsTest {
             prompts(r, REQUEST_PHONE).map { it.first to it.second.label },
         )
         assertEquals(
-            listOf("printers" to "Bluetooth printers", "bluetooth" to "Device name", "bluetooth" to "Paired devices"),
+            listOf("tests" to "Bluetooth printer tests", "printers" to "Bluetooth printers", "bluetooth" to "Device name", "bluetooth" to "Paired devices"),
             prompts(r, REQUEST_BLUETOOTH).map { it.first to it.second.label },
         )
         assertEquals("Tap to allow location access", value(r, "location", "Position"))
@@ -183,7 +183,7 @@ class GatedRowsTest {
         val r = readings(phone = GRANTED)
         assertTrue(prompts(r, REQUEST_PHONE).isEmpty())
         assertEquals(4, prompts(r, REQUEST_LOCATION).size)
-        assertEquals(3, prompts(r, REQUEST_BLUETOOTH).size)
+        assertEquals(4, prompts(r, REQUEST_BLUETOOTH).size)
     }
 
     @Test
@@ -210,7 +210,7 @@ class GatedRowsTest {
     fun aBlockedPermissionSaysSoOnEveryRow() {
         val r = readings(location = BLOCKED, phone = BLOCKED, bluetooth = BLOCKED)
         val gated = items(r).filter { it.second.action?.permission == true }
-        assertEquals(9, gated.size)
+        assertEquals(10, gated.size)
         assertTrue(gated.all { it.second.value == "Blocked in Settings — tap to open" })
     }
 
@@ -240,7 +240,7 @@ class GatedRowsTest {
     fun aMissingPermissionReadingCountsAsNotGranted() {
         val r = readings()
         val unread = r.copy(static = r.static.copy(permissions = null))
-        assertEquals(9, items(unread).count { it.second.action?.permission == true })
+        assertEquals(10, items(unread).count { it.second.action?.permission == true })
     }
 
     @Test

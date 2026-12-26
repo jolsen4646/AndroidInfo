@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import com.example.androidinfo.data.Api
 import com.example.androidinfo.data.Formatters
-import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoItem
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.Names
@@ -48,7 +47,6 @@ object InputCard {
                         item(InfoItem(device.name, details.joinToString("\n")))
                     }
                     for ([model, _] in scanners) item(InfoItem(model, "Barcode scanner"))
-                    item(InfoItem("Key and scanner test", "Shows each key pressed and what a scanner types", action = InfoAction.TestKeys))
                 },
                 group("Vibration") {
                     row("Vibrator") { vibrator?.present?.let(::yesNo) }
@@ -68,7 +66,6 @@ object InputCard {
                                 vibrator.primitives?.filter { it.second }?.joinToString(", ") { it.first }?.ifEmpty { "None" }
                             }
                         }
-                        item(InfoItem("Vibration test", "Vibrates for half a second", action = InfoAction.TestVibration))
                     }
                 },
             ),

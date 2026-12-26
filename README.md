@@ -12,6 +12,7 @@ other card to open it.
 | Section | Contents |
 |---|---|
 | Basics | Summary: device, Android version, API level, processor, memory, storage (measured usable space, totalled across all storage devices, with the advertised size noted), display, battery, NFC presence and state, developer options, USB debugging and wireless debugging on or off |
+| Hardware tests | Every test described under [Hardware tests](#hardware-tests), as far as the device has the hardware |
 | Device | Manufacturer, brand, model, board, hardware, SoC, supported ABIs, uptime |
 | Operating system | Release, API level, security patch, build details, bootloader, baseband, kernel, runtime |
 | Platform components | Google Play services and WebView versions, SDK extension versions, updatable system (Mainline) modules, system shared libraries |
@@ -76,9 +77,9 @@ button and the requests are all derived from it, and a unit test fails if the ma
 |---|---|
 | Location | Location: position and accuracy; satellites in view and used, per constellation (needs *precise*). Network: Wi-Fi network name and access-point address (needs *precise*) |
 | Phone | Cellular / SIM: phone number, per-SIM details; network type (4G / 5G) on Android 12 and older; IMEI on Android 9 and older |
-| Nearby devices (Android 12+) | Bluetooth: device name, paired devices. Printers: paired Bluetooth printers |
-| Camera | Cameras: the *Camera preview* test. Asked for only when you tap that test, never by the key button |
-| Microphone | Audio: the *Microphone test*. Asked for only when you tap that test, never by the key button |
+| Nearby devices (Android 12+) | Bluetooth: device name, paired devices. Printers: paired Bluetooth printers. Hardware tests: Bluetooth printer tests |
+| Camera | Hardware tests: the *Camera preview* test. Asked for only when you tap that test, never by the key button |
+| Microphone | Hardware tests: the *Microphone test*. Asked for only when you tap that test, never by the key button |
 
 - If you choose *approximate* location, Position is shown and the rows needing precise location keep
   their prompt; tapping one offers the upgrade.
@@ -100,31 +101,32 @@ and anyone who connects the device over USB can read it.
 
 ## Hardware tests
 
-Tests that show the hardware works, not only that it is declared. Each is in the card of the hardware it tests.
+Tests that show the hardware works, not only that it is declared. They are together in the **Hardware tests** card,
+right below Basics, and each is there only if the device has the hardware.
 Nothing runs until you tap it. The camera preview and the microphone test ask for access the first time; a Bluetooth printer uses the
-Bluetooth access the Printers card already asks for, and for a USB printer Android shows its own dialog.
+same Bluetooth access as the Printers card, and for a USB printer Android shows its own dialog.
 
-- **Identify displays** (Displays) shows each display's number, name and resolution on it, over a dimmed
+- **Identify displays** shows each display's number, name and resolution on it, over a dimmed
   picture of what was there. It stays until any screen is touched.
-- **Test patterns** (Displays) fills one display with plain colours, gradients, a grid and one-pixel lines, for
-  finding faulty pixels, banding and cut-off edges. Tap for the next one.
-- **Touch test** (Displays) turns the squares of a grid green as they are touched, and counts fingers. Edge
+- **Test patterns** fills every display at once with plain colours, gradients, a grid and one-pixel lines, for
+  finding faulty pixels, banding and cut-off edges. The main screen says for 3 seconds what to look for. Tap any
+  display for the next one.
+- **Touch test**, one for each display, turns the squares of a grid green as they are touched, and counts fingers. Edge
   swipes do not count as Back; hold one finger still for 2 seconds to close it.
-  On a second display, such as a customer display, these need its consent to show content from apps. The buttons
-  are then on the main screen. Android itself may explain how to leave full screen the first time.
-- **Camera preview** (Cameras) shows a camera's live picture. Nothing is recorded or saved.
-- **Microphone test** (Audio) shows how loud the sound is now and the loudest so far. Nothing is recorded or saved.
-- **Flashlight test** (Cameras) switches a camera's light on and off. It goes off when the test closes.
-- **Speaker test** (Audio) plays a one-second tone on the left, the right or both, at the media volume you have
+  On a second display, such as a customer display, these need its consent to show content from apps. The
+  touch test's Close button is then on the main screen. Android itself may explain how to leave full screen the first time.
+- **Camera preview** shows a camera's live picture. Nothing is recorded or saved.
+- **Microphone test** shows how loud the sound is now and the loudest so far. Nothing is recorded or saved.
+- **Flashlight test** switches a camera's light on and off. It goes off when the test closes.
+- **Speaker test** plays a one-second tone on the left, the right or both, at the media volume you have
   set, and names the output Android used.
-- **Key and scanner test** (Input and haptics) shows each key with the input device that sent it, and the text a
+- **Key and scanner test** shows each key with the input device that sent it, and the text a
   barcode scanner types, or copies to the clipboard while the test is open. It cannot see Home and Power, nor scanners that hand over codes in the maker's own way.
-- **Vibration test** (Input and haptics) vibrates once for half a second.
-
+- **Vibration test** vibrates once for half a second.
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
   size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys
   on protected memory. If a card is already on the reader and is not found, lift it and hold it there again.
-- **Live sensor values** (Sensors) shows what every sensor reports while the test is open.
+- **Live sensor values** shows what every sensor reports while the test is open.
 - **Print text test** and **Print image test** send the Android logo to a receipt printer, as ASCII
   characters or as a raster image, using ESC/POS commands. Android cannot say whether a printer
   understands them, and printers rarely confirm anything, so the app says "Sent" and you check the paper.
