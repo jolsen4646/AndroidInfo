@@ -112,7 +112,8 @@ same Bluetooth access as the Printers card, and for a USB printer Android shows 
   finding faulty pixels, banding and cut-off edges. A text at the bottom says for 3 seconds what to look for. Tap any
   display for the next one.
 - **Touch test**, one for each display, turns the squares of a grid green as they are touched, and counts fingers. Edge
-  swipes do not count as Back; hold one finger still for 2 seconds to close it.
+  swipes do not count as Back; hold one finger still for 2 seconds to close it. While the main display is tested, the
+  others show a notice, because touches on a display that mirrors the main one would count too.
   On a second display, such as a customer display, these need its consent to show content from apps. The
   touch test's Close button is then on the main screen. Android itself may explain how to leave full screen the first time.
 - **Camera preview** shows a camera's live picture. Nothing is recorded or saved.

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
 import com.example.androidinfo.tests.IdentifyView
+import com.example.androidinfo.tests.NoticeView
 import com.example.androidinfo.tests.OverlayStyle
 import com.example.androidinfo.tests.PatternView
 import com.example.androidinfo.tests.SecondScreen
@@ -141,6 +142,7 @@ fun TouchTest(displayId: Int, onClose: () -> Unit) {
     if (displayId == activity.displayId()) {
         BackHandler(onBack = onClose)
         HideSystemBars(activity)
+        CoverOtherDisplays(activity, fonts, onClose)
         OnMainScreen(make = { TouchView(it, fonts, onChange = {}, onHold = onClose) })
     } else {
         var summary by remember { mutableStateOf("") }
@@ -153,6 +155,25 @@ fun TouchTest(displayId: Int, onClose: () -> Unit) {
             onClose = onClose,
             make = { TouchView(it, fonts, onChange = { text -> summary = text }, onHold = onClose) },
         )
+    }
+}
+
+/**
+ * Puts a notice on every other display while the main one's touch is tested.
+ *
+ * A display with nothing of its own mirrors the main one, and Android then counts touches on it as
+ * touches on the main one. On a SUNMI D3 PRO, touching the customer display so filled squares in the
+ * main display's test, which could hide a dead spot. A window of ours there keeps its touches there.
+ */
+@Composable
+private fun CoverOtherDisplays(activity: Activity, fonts: OverlayStyle.Fonts, onBack: () -> Unit) {
+    val main = activity.displayId()
+    val lines = listOf("Display $main is being tested", "Touches here do not count")
+    for (display in connectedDisplays(activity)) {
+        if (display.displayId == main) continue
+        key(display.displayId) {
+            OnSecondScreen(activity, display, onBack, onRefused = {}, make = { NoticeView(it, fonts, lines) })
+        }
     }
 }
 
