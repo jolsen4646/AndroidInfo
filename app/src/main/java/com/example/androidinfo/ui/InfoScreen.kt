@@ -162,7 +162,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                         Column {
                             Text("AndroidInfo")
                             Text(
-                                "Version ${BuildConfig.VERSION_NAME}",
+                                "v${BuildConfig.VERSION_NAME}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
