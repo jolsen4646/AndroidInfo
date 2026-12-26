@@ -109,7 +109,7 @@ same Bluetooth access as the Printers card, and for a USB printer Android shows 
 - **Identify displays** shows each display's number, name and resolution on it, over a dimmed
   picture of what was there. It stays until any screen is touched.
 - **Test patterns** fills every display at once with plain colours, gradients, a grid and one-pixel lines, for
-  finding faulty pixels, banding and cut-off edges. The main screen says for 3 seconds what to look for. Tap any
+  finding faulty pixels, banding and cut-off edges. A text at the bottom says for 3 seconds what to look for. Tap any
   display for the next one.
 - **Touch test**, one for each display, turns the squares of a grid green as they are touched, and counts fingers. Edge
   swipes do not count as Back; hold one finger still for 2 seconds to close it.

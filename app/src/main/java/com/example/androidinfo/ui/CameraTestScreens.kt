@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.androidinfo.tests.CameraPreviewView
@@ -65,7 +66,8 @@ fun FlashlightTestDialog(cameraId: String, onClose: () -> Unit) {
 fun CameraPreviewScreen(cameraId: String, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     var message by remember { mutableStateOf<String?>("Starting camera $cameraId") }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // The empty input keeps touches from reaching the list behind.
+    Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {}) {
         AndroidView(
             factory = { CameraPreviewView(it, cameraId, onState = { state -> message = state }) },
             onRelease = CameraPreviewView::close,

@@ -16,13 +16,21 @@ import android.view.View
  * An ordinary View, not Compose, so that it works both on the main screen and on a second one.
  */
 @SuppressLint("ViewConstructor")
-class PatternView(context: Context, onTap: () -> Unit) : View(context) {
+class PatternView(context: Context, fonts: OverlayStyle.Fonts, onTap: () -> Unit) : View(context) {
     var pattern: TestPattern = TestPattern.BLACK
         set(value) {
             field = value
             contentDescription = value.title
             invalidate()
         }
+
+    /** Shown over the pattern. The text gets a black background, so that it can be read on any pattern. */
+    var hint: List<String> = emptyList()
+        set(value) {
+            field = value
+            invalidate()
+        }
+    private val text = OverlayText(this, fonts)
     private val paint = Paint()
 
     init {
@@ -46,6 +54,7 @@ class PatternView(context: Context, onTap: () -> Unit) : View(context) {
             pattern == TestPattern.GRID -> grid(canvas)
             else -> fineLines(canvas)
         }
+        text.draw(canvas, hint, onPanel = true)
     }
 
     /** Horizontal bands, each coloured column by column. */

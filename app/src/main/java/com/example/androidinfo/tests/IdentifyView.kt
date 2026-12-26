@@ -6,13 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.Typeface
-import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import kotlin.math.roundToInt
 
 /**
  * Shows which display this is, over whatever is there, dimmed: the number and name in the middle,
@@ -25,50 +20,26 @@ class IdentifyView(
     context: Context,
     private val number: String,
     private val name: String,
-    private val lines: List<OverlayStyle.Line>,
+    private val lines: List<String>,
+    fonts: OverlayStyle.Fonts,
     private val onTouched: () -> Unit,
 ) : View(context) {
     private val large = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         isFakeBoldText = true
     }
-    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textAlign = Paint.Align.CENTER
-    }
+    private val text = OverlayText(this, fonts)
     private val numberBounds = Rect()
     private val nameBounds = Rect()
-    private var bottomInset = 0
 
     init {
         keepScreenOn = true
         contentDescription = "Display $number"
-        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
-            bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).bottom
-            invalidate()
-            insets
-        }
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(DIM)
-        drawMiddle(canvas, drawLines(canvas))
-    }
-
-    /** Returns where the text begins. */
-    private fun drawLines(canvas: Canvas): Float {
-        val margin = px(TypedValue.COMPLEX_UNIT_DIP, OverlayStyle.MARGIN_DP.toFloat())
-        var bottom = height - bottomInset - margin
-        for (line in lines.asReversed()) {
-            small.typeface = if (line.medium) MEDIUM else Typeface.DEFAULT
-            small.letterSpacing = line.letterSpacing / line.size
-            small.textSize = px(TypedValue.COMPLEX_UNIT_SP, line.size)
-            small.textSize *= minOf(1f, (width - 2 * margin) / small.measureText(line.text).coerceAtLeast(1f))
-            val top = bottom - px(TypedValue.COMPLEX_UNIT_SP, line.height)
-            canvas.drawText(line.text, width / 2f, (top + bottom - small.ascent() - small.descent()) / 2, small)
-            bottom = top - px(TypedValue.COMPLEX_UNIT_DIP, OverlayStyle.LINE_GAP_DP.toFloat())
-        }
-        return bottom
+        canvas.drawColor(OverlayStyle.dimColour)
+        drawMiddle(canvas, text.draw(canvas, lines))
     }
 
     /** Number and name as one block, centred by what is drawn, not by the font's wider line height. */
@@ -100,16 +71,9 @@ class IdentifyView(
         return large.textSize
     }
 
-    private fun px(unit: Int, value: Float) = TypedValue.applyDimension(unit, value, resources.displayMetrics)
-
     @SuppressLint("ClickableViewAccessibility") // Closes on touching, not on letting go.
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) onTouched()
         return true
-    }
-
-    private companion object {
-        val DIM = Color.argb((OverlayStyle.DIM * 255).roundToInt(), 0, 0, 0)
-        val MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 }

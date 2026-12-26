@@ -42,5 +42,6 @@ class TouchGrid(private val width: Int, private val height: Int, cellSize: Int) 
         }
     }
 
-    fun summary(): String = "$touchedCount of $total squares · fingers: $fingers now, $mostFingers at most"
+    /** The squares, then the fingers. */
+    fun summary(): List<String> = listOf("$touchedCount of $total squares", "Fingers: $fingers now, $mostFingers at most")
 }

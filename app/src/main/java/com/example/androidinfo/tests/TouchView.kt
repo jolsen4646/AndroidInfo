@@ -21,7 +21,7 @@ import kotlin.math.hypot
 @SuppressLint("ViewConstructor")
 class TouchView(
     context: Context,
-    private val caption: String,
+    fonts: OverlayStyle.Fonts,
     private val onChange: (String) -> Unit,
     /** One finger held still for [HOLD_MS]: a way out that needs no Back, which edge swipes would trigger. */
     private val onHold: () -> Unit,
@@ -37,10 +37,7 @@ class TouchView(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textAlign = Paint.Align.CENTER
-    }
+    private val text = OverlayText(this, fonts)
 
     init {
         keepScreenOn = true
@@ -57,11 +54,10 @@ class TouchView(
         grid = TouchGrid(w, h, side / 10)
         trails.clear()
         trail.strokeWidth = side / 100f
-        text.textSize = side / 24f
         // The edges are to be tested too, so a swipe there must not count as Back, as it does with
         // gesture navigation (SUNMI L3).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) systemGestureExclusionRects = listOf(Rect(0, 0, w, h))
-        onChange(grid.summary())
+        onChange(grid.summary().joinToString("\n"))
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -80,9 +76,13 @@ class TouchView(
             trail.color = TRAIL_COLOURS[id % TRAIL_COLOURS.size]
             canvas.drawPath(path, trail)
         }
-        canvas.drawText(grid.summary(), width / 2f, height / 2f - text.textSize, text)
-        canvas.drawText(if (grid.complete) "Every square responds" else caption, width / 2f, height / 2f + text.textSize, text)
-        canvas.drawText("Hold one finger still for 2 seconds to close", width / 2f, height / 2f + text.textSize * 2.5f, text)
+        text.draw(
+            canvas,
+            grid.summary() + listOf(
+                if (grid.complete) "Every square responds" else "Touch every square",
+                "Hold one finger still for 2 seconds to close",
+            ),
+        )
     }
 
     @SuppressLint("ClickableViewAccessibility") // It measures touches; there is nothing to click.
@@ -107,7 +107,7 @@ class TouchView(
             MotionEvent.ACTION_POINTER_UP -> grid.fingerUp(event.getPointerId(index))
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> grid.allUp()
         }
-        onChange(grid.summary())
+        onChange(grid.summary().joinToString("\n"))
         invalidate()
         return true
     }

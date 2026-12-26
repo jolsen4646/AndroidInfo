@@ -9,11 +9,8 @@ import android.view.Display
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,13 +24,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
 import com.example.androidinfo.tests.IdentifyView
@@ -56,19 +50,16 @@ fun IdentifyDisplays(onClose: () -> Unit) {
     val activity = LocalActivity.current ?: return
     BackHandler(onBack = onClose)
     HideSystemBars(activity)
+    val fonts = overlayFonts()
     for (display in connectedDisplays(activity)) {
         // The mode is in the panel's natural orientation, as in the Displays card.
         val mode = display.mode
         val details = String.format(Locale.US, "%d × %d px, %.0f Hz", mode.physicalWidth, mode.physicalHeight, display.refreshRate)
-        // Styled like the captions of the NFC antenna locator.
-        val lines = listOf(
-            overlayLine(details, MaterialTheme.typography.titleMedium),
-            overlayLine("Touch any screen to close", MaterialTheme.typography.bodyMedium),
-        )
+        val lines = listOf(details, "Touch any screen to close")
         key(display.displayId) {
-            val make = { context: Context -> IdentifyView(context, "${display.displayId}", display.name, lines, onClose) }
+            val make = { context: Context -> IdentifyView(context, "${display.displayId}", display.name, lines, fonts, onClose) }
             if (display.displayId == activity.displayId()) {
-                AndroidView(factory = make, modifier = Modifier.fillMaxSize())
+                OnMainScreen(make)
             } else {
                 OnSecondScreen(activity, display, onBack = onClose, onRefused = {}, make = make)
             }
@@ -76,13 +67,17 @@ fun IdentifyDisplays(onClose: () -> Unit) {
     }
 }
 
-private fun overlayLine(text: String, style: TextStyle) = OverlayStyle.Line(
-    text,
-    size = style.fontSize.value,
-    height = style.lineHeight.value,
-    letterSpacing = style.letterSpacing.value,
-    medium = style.fontWeight == FontWeight.Medium,
-)
+/** The fonts of the NFC antenna locator's captions, for Views that cannot read the theme. */
+@Composable
+private fun overlayFonts(): OverlayStyle.Fonts {
+    fun font(style: TextStyle) = OverlayStyle.Font(
+        size = style.fontSize.value,
+        height = style.lineHeight.value,
+        letterSpacing = style.letterSpacing.value,
+        medium = style.fontWeight == FontWeight.Medium,
+    )
+    return OverlayStyle.Fonts(title = font(MaterialTheme.typography.titleMedium), body = font(MaterialTheme.typography.bodyMedium))
+}
 
 /**
  * One pattern after another, each on every display at once, so that the displays can also be
@@ -104,7 +99,18 @@ fun PatternTest(onClose: () -> Unit) {
         delay(HINT_MS)
         hint = false
     }
+    val fonts = overlayFonts()
     val displays = connectedDisplays(activity)
+    val lines = if (!hint) {
+        emptyList()
+    } else {
+        listOf(
+            "${pattern.title} (${pattern.ordinal + 1} of ${TestPattern.entries.size})",
+            pattern.lookFor,
+            "Tap ${if (displays.size > 1) "any display" else "the screen"} for the next pattern",
+            "Back closes the test",
+        ) + displays.filter { it.displayId in refused }.map { "Display ${it.displayId} does not take content from apps, so it is not tested" }
+    }
     for (display in displays) {
         if (display.displayId == activity.displayId()) continue
         key(display.displayId) {
@@ -114,41 +120,28 @@ fun PatternTest(onClose: () -> Unit) {
                 display,
                 onBack = onClose,
                 onRefused = { refused += display.displayId },
-                make = { context -> PatternView(context, ::next).also { view = it } },
+                make = { context -> PatternView(context, fonts, ::next).also { view = it } },
             )
-            LaunchedEffect(view, pattern) { view?.pattern = pattern }
+            LaunchedEffect(view, pattern, lines) {
+                view?.pattern = pattern
+                view?.hint = lines
+            }
         }
     }
-    Box(Modifier.fillMaxSize()) {
-        AndroidView(factory = { PatternView(it, ::next) }, update = { it.pattern = pattern }, modifier = Modifier.fillMaxSize())
-        if (hint) {
-            val lines = listOf(
-                "${pattern.title} (${pattern.ordinal + 1} of ${TestPattern.entries.size}): ${pattern.lookFor}.",
-                "Tap ${if (displays.size > 1) "any display" else "the screen"} for the next pattern. Back closes the test.",
-            ) + displays.filter { it.displayId in refused }.map { "Display ${it.displayId} does not take content from apps, so it is not tested." }
-            Text(
-                lines.joinToString("\n"),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .safeDrawingPadding()
-                    .padding(24.dp)
-                    .background(Color.Black)
-                    .padding(8.dp),
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+    OnMainScreen(make = { PatternView(it, fonts, ::next) }) {
+        it.pattern = pattern
+        it.hint = lines
     }
 }
 
 @Composable
 fun TouchTest(displayId: Int, onClose: () -> Unit) {
     val activity = LocalActivity.current ?: return
+    val fonts = overlayFonts()
     if (displayId == activity.displayId()) {
         BackHandler(onBack = onClose)
         HideSystemBars(activity)
-        AndroidView(factory = { TouchView(it, "Touch every square", onChange = {}, onHold = onClose) }, modifier = Modifier.fillMaxSize())
+        OnMainScreen(make = { TouchView(it, fonts, onChange = {}, onHold = onClose) })
     } else {
         var summary by remember { mutableStateOf("") }
         SecondScreenTest(
@@ -158,7 +151,7 @@ fun TouchTest(displayId: Int, onClose: () -> Unit) {
             text = "Touch every square on the other display.\n\n$summary\n\n" +
                 "If nothing happens there, it has no touch, or does not pass it on to apps.",
             onClose = onClose,
-            make = { TouchView(it, "Touch every square", onChange = { text -> summary = text }, onHold = onClose) },
+            make = { TouchView(it, fonts, onChange = { text -> summary = text }, onHold = onClose) },
         )
     }
 }
@@ -178,6 +171,17 @@ private fun SecondScreenTest(activity: Activity, displayId: Int, title: String, 
         text = { Text(problem ?: text) },
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
     )
+}
+
+/**
+ * [make]'s View over the whole main screen. Compose also passes touches on an Android View to what
+ * lies under it, so a swipe in the touch test would scroll the list; the Box's own input stops that.
+ */
+@Composable
+private fun <T : View> OnMainScreen(make: (Context) -> T, update: (T) -> Unit = {}) {
+    Box(Modifier.fillMaxSize().pointerInput(Unit) {}) {
+        AndroidView(factory = make, update = update, modifier = Modifier.fillMaxSize())
+    }
 }
 
 @Composable

@@ -44,7 +44,7 @@ class DisplayTestsTest {
         grid.touch(720f, 1600f) // The far edge belongs to the last square.
         grid.touch(-1f, 10f)
         assertTrue(grid.isTouched(0, 0) && grid.isTouched(9, 21))
-        assertEquals("2 of 220 squares · fingers: 2 now, 2 at most", grid.summary())
+        assertEquals(listOf("2 of 220 squares", "Fingers: 2 now, 2 at most"), grid.summary())
         grid.fingerUp(1)
         assertEquals(1, grid.fingers)
         assertEquals(2, grid.mostFingers)
