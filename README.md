@@ -223,8 +223,10 @@ Judge speed with a release build: a debug build scrolls far less smoothly, above
 Work happens on the `development` branch. `main` receives it by pull request, for releases only.
 
 The version is `major.minor.patch`, set in one place, `appVersion` in `app/build.gradle.kts`; Android's version code
-is worked out from it. Raise *major* when something existing changes in an incompatible way, such as the report format,
+is worked out from it. Raise *major* when something existing changes in an incompatible way,
 *minor* for new features, and *patch* for fixes only. `CHANGELOG.md` lists what changed in each version.
+The app shows its version under its title. The report format has a version of its own, see
+[docs/REPORT_FORMAT.md](docs/REPORT_FORMAT.md#format-versions).
 
 ## Project layout
 

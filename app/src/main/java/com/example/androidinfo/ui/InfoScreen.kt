@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.androidinfo.BuildConfig
 import com.example.androidinfo.R
 import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.InfoAction
@@ -157,7 +158,16 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("AndroidInfo") },
+                    title = {
+                        Column {
+                            Text("AndroidInfo")
+                            Text(
+                                "Version ${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                     actions = {
                         // Only there while some row is still waiting for a permission.
                         if (lockedGroups.isNotEmpty()) {

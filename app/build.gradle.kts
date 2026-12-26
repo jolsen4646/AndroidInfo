@@ -36,6 +36,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true // For the version under the title.
         compose = true
     }
 }
