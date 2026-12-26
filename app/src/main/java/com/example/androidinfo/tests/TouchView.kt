@@ -22,7 +22,8 @@ import kotlin.math.hypot
 class TouchView(
     context: Context,
     fonts: OverlayStyle.Fonts,
-    private val onChange: (String) -> Unit,
+    /** Whether a touch on another display closes the test too, which the text then says. */
+    private val otherDisplays: Boolean,
     /** One finger held still for [HOLD_MS]: a way out that needs no Back, which edge swipes would trigger. */
     private val onHold: () -> Unit,
 ) : View(context) {
@@ -57,7 +58,6 @@ class TouchView(
         // The edges are to be tested too, so a swipe there must not count as Back, as it does with
         // gesture navigation (SUNMI L3).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) systemGestureExclusionRects = listOf(Rect(0, 0, w, h))
-        onChange(grid.summary().joinToString("\n"))
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -81,7 +81,7 @@ class TouchView(
             grid.summary() + listOf(
                 if (grid.complete) "Every square responds" else "Touch every square",
                 "Hold one finger still for 2 seconds to close",
-            ),
+            ) + if (otherDisplays) listOf("Or touch any other display") else emptyList(),
         )
     }
 
@@ -107,7 +107,6 @@ class TouchView(
             MotionEvent.ACTION_POINTER_UP -> grid.fingerUp(event.getPointerId(index))
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> grid.allUp()
         }
-        onChange(grid.summary().joinToString("\n"))
         invalidate()
         return true
     }

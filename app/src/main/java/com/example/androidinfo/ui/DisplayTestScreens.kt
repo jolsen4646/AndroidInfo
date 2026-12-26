@@ -135,63 +135,50 @@ fun PatternTest(onClose: () -> Unit) {
     }
 }
 
+/**
+ * The grid on the display under test, and a notice on every other one, where a touch closes the test.
+ *
+ * The notices also keep the result right: a display with nothing of its own mirrors the main one, and
+ * Android then counts touches on it as touches on the main one. On a SUNMI D3 PRO, touching the
+ * customer display so filled squares in the main display's test, which could hide a dead spot. A
+ * window of ours there keeps its touches there.
+ */
 @Composable
 fun TouchTest(displayId: Int, onClose: () -> Unit) {
     val activity = LocalActivity.current ?: return
     val fonts = overlayFonts()
-    if (displayId == activity.displayId()) {
-        BackHandler(onBack = onClose)
-        HideSystemBars(activity)
-        CoverOtherDisplays(activity, fonts, onClose)
-        OnMainScreen(make = { TouchView(it, fonts, onChange = {}, onHold = onClose) })
-    } else {
-        var summary by remember { mutableStateOf("") }
-        SecondScreenTest(
-            activity,
-            displayId,
-            title = "Touch test",
-            text = "Touch every square on the other display.\n\n$summary\n\n" +
-                "If nothing happens there, it has no touch, or does not pass it on to apps.",
-            onClose = onClose,
-            make = { TouchView(it, fonts, onChange = { text -> summary = text }, onHold = onClose) },
+    val displays = connectedDisplays(activity)
+    var refused by remember { mutableStateOf(false) }
+    val problem = if (displays.none { it.displayId == displayId }) GONE else if (refused) REFUSED else null
+    if (problem != null) {
+        AlertDialog(
+            onDismissRequest = onClose,
+            title = { Text("Touch test") },
+            text = { Text(problem) },
+            confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
         )
+        return
     }
-}
-
-/**
- * Puts a notice on every other display while the main one's touch is tested.
- *
- * A display with nothing of its own mirrors the main one, and Android then counts touches on it as
- * touches on the main one. On a SUNMI D3 PRO, touching the customer display so filled squares in the
- * main display's test, which could hide a dead spot. A window of ours there keeps its touches there.
- */
-@Composable
-private fun CoverOtherDisplays(activity: Activity, fonts: OverlayStyle.Fonts, onBack: () -> Unit) {
-    val main = activity.displayId()
-    val lines = listOf("Display $main is being tested", "Touches here do not count")
-    for (display in connectedDisplays(activity)) {
-        if (display.displayId == main) continue
+    BackHandler(onBack = onClose)
+    HideSystemBars(activity)
+    val notice = listOf(
+        "Display $displayId is being tested",
+        "If it does not react, it has no touch, or does not pass it on to apps",
+        "Touch here to close",
+    )
+    for (display in displays) {
+        val tested = display.displayId == displayId
         key(display.displayId) {
-            OnSecondScreen(activity, display, onBack, onRefused = {}, make = { NoticeView(it, fonts, lines) })
+            val make = { context: Context ->
+                if (tested) TouchView(context, fonts, displays.size > 1, onClose) else NoticeView(context, fonts, notice, onClose)
+            }
+            if (display.displayId == activity.displayId()) {
+                OnMainScreen(make)
+            } else {
+                OnSecondScreen(activity, display, onBack = onClose, onRefused = { if (tested) refused = true }, make = make)
+            }
         }
     }
-}
-
-/** [make]'s View on another display, with the control here, since that display may have no touch. */
-@Composable
-private fun SecondScreenTest(activity: Activity, displayId: Int, title: String, text: String, onClose: () -> Unit, make: (Context) -> View) {
-    val display = connectedDisplays(activity).firstOrNull { it.displayId == displayId }
-    var refused by remember { mutableStateOf(false) }
-    if (display != null && !refused) {
-        OnSecondScreen(activity, display, onBack = onClose, onRefused = { refused = true }, make = make)
-    }
-    val problem = if (display == null) GONE else if (refused) REFUSED else null
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        text = { Text(problem ?: text) },
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
-    )
 }
 
 /**
