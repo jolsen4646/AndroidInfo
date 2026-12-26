@@ -30,11 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
 import com.example.androidinfo.tests.IdentifyView
+import com.example.androidinfo.tests.OverlayStyle
 import com.example.androidinfo.tests.PatternView
 import com.example.androidinfo.tests.SecondScreen
 import com.example.androidinfo.tests.TestPattern
@@ -56,13 +59,14 @@ fun IdentifyDisplays(onClose: () -> Unit) {
     for (display in connectedDisplays(activity)) {
         // The mode is in the panel's natural orientation, as in the Displays card.
         val mode = display.mode
+        val details = String.format(Locale.US, "%d × %d px, %.0f Hz", mode.physicalWidth, mode.physicalHeight, display.refreshRate)
+        // Styled like the captions of the NFC antenna locator.
         val lines = listOf(
-            display.name,
-            String.format(Locale.US, "%d × %d px, %.0f Hz", mode.physicalWidth, mode.physicalHeight, display.refreshRate),
-            "Touch any screen to close",
+            overlayLine(details, MaterialTheme.typography.titleMedium),
+            overlayLine("Touch any screen to close", MaterialTheme.typography.bodyMedium),
         )
         key(display.displayId) {
-            val make = { context: Context -> IdentifyView(context, "${display.displayId}", lines, onClose) }
+            val make = { context: Context -> IdentifyView(context, "${display.displayId}", display.name, lines, onClose) }
             if (display.displayId == activity.displayId()) {
                 AndroidView(factory = make, modifier = Modifier.fillMaxSize())
             } else {
@@ -71,6 +75,14 @@ fun IdentifyDisplays(onClose: () -> Unit) {
         }
     }
 }
+
+private fun overlayLine(text: String, style: TextStyle) = OverlayStyle.Line(
+    text,
+    size = style.fontSize.value,
+    height = style.lineHeight.value,
+    letterSpacing = style.letterSpacing.value,
+    medium = style.fontWeight == FontWeight.Medium,
+)
 
 /**
  * One pattern after another, each on every display at once, so that the displays can also be

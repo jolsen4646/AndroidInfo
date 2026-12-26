@@ -50,6 +50,7 @@ import com.example.androidinfo.R
 import com.example.androidinfo.nfc.AntennaPlacement
 import com.example.androidinfo.nfc.NfcAntennaData
 import com.example.androidinfo.nfc.NfcAntennaMapper
+import com.example.androidinfo.tests.OverlayStyle
 import com.example.androidinfo.ui.theme.NfcBlue
 import kotlin.math.roundToInt
 
@@ -89,7 +90,7 @@ fun NfcAntennaOverlay(data: NfcAntennaData, onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { overlayOrigin = it.positionOnScreen() }
-            .background(Color.Black.copy(alpha = 0.85f))
+            .background(Color.Black.copy(alpha = OverlayStyle.DIM))
             .pointerInput(Unit) { detectTapGestures { onDismiss() } },
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -137,8 +138,8 @@ fun NfcAntennaOverlay(data: NfcAntennaData, onDismiss: () -> Unit) {
                 .align(if (markerInLowerHalf) Alignment.TopCenter else Alignment.BottomCenter)
                 .fillMaxWidth()
                 .safeDrawingPadding()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(OverlayStyle.MARGIN_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(OverlayStyle.LINE_GAP_DP.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Caption("The NFC antenna is behind this point", MaterialTheme.typography.titleMedium)
