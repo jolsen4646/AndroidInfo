@@ -9,8 +9,8 @@ import org.junit.Test
 
 class ThermalCardTest {
     private fun testBuild(apiLevel: Int = 33) = BuildInfo(
-        manufacturer = "Google", brand = "google", model = "Pixel 10", device = "frankel", product = "frankel",
-        board = "frankel", hardware = "frankel", socManufacturer = "Google", socModel = "Tensor G5", sku = null,
+        manufacturer = "Acme", brand = "acme", model = "Model 1", device = "codename", product = "codename",
+        board = "codename", hardware = "codename", socManufacturer = "Acme", socModel = "Chip 1", sku = null,
         supportedAbis = listOf("arm64-v8a"), supports64Bit = true, androidVersion = "17", displayVersion = "17",
         apiLevel = apiLevel, codename = "REL", securityPatch = "2026-12-05", mediaPerformanceClass = 0,
         buildId = "ID", buildDisplay = "ID", incremental = "1", type = "user", tags = "release-keys",
@@ -23,11 +23,11 @@ class ThermalCardTest {
 
     @Test
     fun sensorsFarColderThanTheRestAreMarked() {
-        val zones = listOf("gpu" to 38_400L, "soc" to 92L, "conn-therm" to -40_000L, "cpu" to 95_000L, "skin" to 33_000L, "modem" to 38_100L)
+        val zones = listOf("gpu" to 40_000L, "soc" to 100L, "board" to -40_000L, "cpu" to 95_000L, "skin" to 33_000L, "modem" to 39_000L)
         val rows = card(zones).groups.last().items.associate { it.label to it.value }
-        assertEquals("38.4 °C", rows["gpu"])
+        assertEquals("40.0 °C", rows["gpu"])
         assertEquals("0.1 °C (improbable reading)", rows["soc"])
-        assertEquals("-40.0 °C (improbable reading)", rows["conn-therm"])
+        assertEquals("-40.0 °C (improbable reading)", rows["board"])
         assertEquals("95.0 °C", rows["cpu"])
     }
 

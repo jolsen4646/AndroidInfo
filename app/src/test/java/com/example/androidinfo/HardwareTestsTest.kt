@@ -57,7 +57,7 @@ class HardwareTestsTest {
 
     @Test
     fun paperAnswersAreUnderstood() {
-        // Seen on a LANDI M20 with paper, and on a SUNMI L3 and D3 PRO without a printer.
+        // Seen on a Acme X1 with paper, and on a SUNMI L3 and D3 PRO without a printer.
         assertFalse(EscPos.PaperQuery.REAL_TIME_STATUS.saysNoPaper(0x12))
         assertTrue(EscPos.PaperQuery.TRANSMIT_STATUS.saysNoPaper(0x60))
         // The standard's own "paper out" and "nearly out" answers.
@@ -86,7 +86,7 @@ class HardwareTestsTest {
 
     @Test
     fun onlyPrintersThatCanBeReachedGetTests() {
-        val printer = PairedDeviceSnapshot("InnerPrinter", 1, null, address = "ADDRESS-1")
+        val printer = PairedDeviceSnapshot("TestPrinter", 1, null, address = "ADDRESS-1")
         val rows = printers(bluetooth(printer, PairedDeviceSnapshot("Buds", 3, 0x0400, address = "ADDRESS-2")), PermissionState.GRANTED)
         assertEquals(listOf("Print text test", "Print image test", "Open cash drawer"), rows.map { it.label })
         assertEquals(PrinterTarget.Bluetooth("ADDRESS-1"), (rows[0].action as InfoAction.TestPrint).target)

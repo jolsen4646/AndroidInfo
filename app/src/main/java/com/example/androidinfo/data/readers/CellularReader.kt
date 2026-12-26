@@ -30,7 +30,7 @@ data class CellularSnapshot(
     val simCarrier: String?,
     /** Null before API 28. */
     val simCarrierIdName: String?,
-    /** Mobile country code plus network code, e.g. 310260. */
+    /** Mobile country code plus network code, e.g. 00101. */
     val simOperatorCode: String?,
     val simCountry: String?,
     val networkOperator: String?,

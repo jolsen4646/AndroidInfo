@@ -23,7 +23,7 @@ class UsbCardTest {
         manufacturer: String? = "Maker",
         product: String? = "Thing",
         path: String = "/dev/bus/usb/001/005",
-    ) = UsbDeviceSnapshot(path, 0x0b95, 0x1790, manufacturer, product, "2.10", usbClass, 0, 0, configurations.toList())
+    ) = UsbDeviceSnapshot(path, 0x1234, 0x5678, manufacturer, product, "2.10", usbClass, 0, 0, configurations.toList())
 
     private fun groups(vararg devices: UsbDeviceSnapshot, features: FeaturesSnapshot = host): List<InfoGroup> =
         UsbCard.section(UsbSnapshot(devices.toList()), features).groups
@@ -41,7 +41,7 @@ class UsbCardTest {
         assertEquals("Thing", group.title)
         val rows = group.values()
         assertEquals("Network adapter", rows["Kind"])
-        assertEquals("0b95:1790", rows["ID"])
+        assertEquals("1234:5678", rows["ID"])
         assertEquals("Self-powered", rows["Power"])
         assertEquals("Bus 1, device 5", rows["Address"])
         assertEquals("Configuration 1: Vendor-specific\nConfiguration 2: Network adapter, Data\nConfiguration 3: Network adapter, Data", rows["Interfaces"])
@@ -52,7 +52,7 @@ class UsbCardTest {
         val groups = groups(device(configuration(9 to 0), usbClass = 9, product = null, manufacturer = null))
         assertEquals("None connected", groups[0].values()["Connected devices"])
         assertEquals("Hubs and controllers (1)", groups[1].title)
-        assertEquals("0b95:1790 · USB 2.10 · Bus 1, device 5", groups[1].values()["USB hub"])
+        assertEquals("1234:5678 · USB 2.10 · Bus 1, device 5", groups[1].values()["USB hub"])
     }
 
     @Test

@@ -36,12 +36,12 @@ class AppLogTest {
 
     @Test
     fun aSwallowedFailureIsLoggedWithWhereAndWhatButNotTheData() {
-        assertNull(failing("NUMBER-1"))
+        assertNull(failing("private value"))
         val line = lines.single()
         assertEquals(Level.WARN, line.level)
         assertTrue(line.message, "AppLogTest.kt:" in line.message)
         assertTrue(line.message, "IllegalStateException: boom" in line.message)
-        assertFalse("NUMBER-1" in line.message)
+        assertFalse("private value" in line.message)
         assertTrue(line.error is IllegalStateException)
     }
 

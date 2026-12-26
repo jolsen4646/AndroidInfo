@@ -12,7 +12,7 @@ import org.junit.Test
 /** Pins the shared report to the format documented in docs/REPORT_FORMAT.md. */
 class ReportFormatTest {
     private val sections = listOf(
-        InfoSection("basics", "Basics", listOf(InfoGroup(null, listOf(InfoItem("Device", "Google Pixel 10"))))),
+        InfoSection("basics", "Basics", listOf(InfoGroup(null, listOf(InfoItem("Device", "Acme Model 1"))))),
         InfoSection(
             "network", "Network",
             listOf(
@@ -37,7 +37,7 @@ class ReportFormatTest {
             {
               "format": "androidinfo-report",
               "formatVersion": 1,
-              "title": "AndroidInfo report: Google Pixel 10",
+              "title": "AndroidInfo report: Acme Model 1",
               "generatedAt": "2026-12-12T20:25:03Z",
               "cards": [
                 {
@@ -47,7 +47,7 @@ class ReportFormatTest {
                     {
                       "title": null,
                       "rows": [
-                        {"label": "Device", "value": "Google Pixel 10"}
+                        {"label": "Device", "value": "Acme Model 1"}
                       ]
                     }
                   ]

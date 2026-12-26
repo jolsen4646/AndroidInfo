@@ -69,7 +69,7 @@ class NamesTest {
     @Test
     fun barcodeScannersAreFoundWhoeverDeclaresThem() {
         for ([feature, model] in listOf(
-            "sunmi.hardware.scanner.zebra.se4710" to "Zebra SE4710",
+            "acme.hardware.scanner.zebra.se4710" to "Zebra SE4710",
             "com.acme.barcode.honeywell_n6703" to "Honeywell N6703",
         )) {
             assertEquals(listOf(model to feature), Names.barcodeScanners(listOf(feature)))
@@ -79,7 +79,7 @@ class NamesTest {
     @Test
     fun otherFeaturesAreNotTakenForBarcodeScanners() {
         val others = listOf(
-            "sunmi.hardware.key.scanner", "android.hardware.fingerprint", "com.acme.fingerprint.scanner.v2",
+            "acme.hardware.key.scanner", "android.hardware.fingerprint", "com.acme.fingerprint.scanner.v2",
             "android.hardware.camera", "android.hardware.nfc",
         )
         assertEquals(emptyList<Pair<String, String>>(), Names.barcodeScanners(others))

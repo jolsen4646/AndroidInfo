@@ -27,7 +27,7 @@ Recognise a report by its `format` field, not by its file name.
 {
   "format": "androidinfo-report",
   "formatVersion": 1,
-  "title": "AndroidInfo report: Google Pixel 10",
+  "title": "AndroidInfo report: Acme Model 1",
   "generatedAt": "2026-12-12T20:25:03Z",
   "cards": [
     {
@@ -37,7 +37,7 @@ Recognise a report by its `format` field, not by its file name.
         {
           "title": null,
           "rows": [
-            {"label": "Device", "value": "Google Pixel 10"},
+            {"label": "Device", "value": "Acme Model 1"},
             {"label": "Android version", "value": "17"},
             {"label": "Battery", "value": "82% · Charging", "fraction": 0.820}
           ]
@@ -157,7 +157,7 @@ const row = (cardId, groupTitle, label) =>
   report.cards.find(c => c.id === cardId)
     ?.groups.find(g => g.title === groupTitle)
     ?.rows.find(r => r.label === label);
-row("basics", null, "Device")?.value;          // "Google Pixel 10"
+row("basics", null, "Device")?.value;          // "Acme Model 1"
 row("network", "Wi-Fi link", "Network name");  // { value: null, needsPermission: "location" } until allowed
 ```
 

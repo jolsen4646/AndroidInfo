@@ -25,9 +25,9 @@ import org.junit.Test
 class BasicsCardTest {
     private val gb = 1024L * 1024 * 1024
     private val storageGb = 1_000_000_000L
-    private fun build(manufacturer: String = "Google", model: String = "Pixel 10") = BuildInfo(
-        manufacturer = manufacturer, brand = "google", model = model, device = "frankel", product = "frankel",
-        board = "frankel", hardware = "frankel", socManufacturer = "Google", socModel = "Tensor G5", sku = null,
+    private fun build(manufacturer: String = "Acme", model: String = "Model 1") = BuildInfo(
+        manufacturer = manufacturer, brand = "acme", model = model, device = "codename", product = "codename",
+        board = "codename", hardware = "codename", socManufacturer = "Acme", socModel = "Chip 1", sku = null,
         supportedAbis = listOf("arm64-v8a"), supports64Bit = true, androidVersion = "17", displayVersion = "17",
         apiLevel = 37, codename = "REL", securityPatch = "2026-12-05", mediaPerformanceClass = 0,
         buildId = "ID", buildDisplay = "ID", incremental = "1", type = "user", tags = "release-keys",
@@ -35,7 +35,7 @@ class BasicsCardTest {
     )
     private val parsed: ParsedCpuInfo = CpuInfoParser.parse("")
 
-    private val cpu = CpuSnapshot("Google", "Tensor G5", 8, listOf("arm64-v8a"), true, parsed, emptyList(), null)
+    private val cpu = CpuSnapshot("Acme", "Chip 1", 8, listOf("arm64-v8a"), true, parsed, emptyList(), null)
     private val memory = MemorySnapshot(
         totalBytes = 12 * gb, availableBytes = 3 * gb, advertisedBytes = 12 * gb, thresholdBytes = gb,
         lowMemory = false, procMeminfo = emptyMap(), lowRamDevice = false, heapMb = 256, largeHeapMb = 512,
@@ -68,10 +68,10 @@ class BasicsCardTest {
     @Test
     fun rows_carryTheSharedReadings() {
         val rows = rows()
-        assertEquals("Google Pixel 10", rows.getValue("Device").value)
+        assertEquals("Acme Model 1", rows.getValue("Device").value)
         assertEquals("17", rows.getValue("Android version").value)
         assertEquals("37", rows.getValue("API level").value)
-        assertEquals("Google Tensor G5 · 8 cores", rows.getValue("Processor").value)
+        assertEquals("Acme Chip 1 · 8 cores", rows.getValue("Processor").value)
         assertEquals("9.00 GB used of 12.00 GB\n3.00 GB available", rows.getValue("Memory").value)
         assertEquals(0.75f, rows.getValue("Memory").fraction!!, 0.001f)
         assertEquals("82.00 GB used of 110.00 GB\n28.00 GB free\n128.00 GB advertised", rows.getValue("Storage").value)
@@ -131,8 +131,8 @@ class BasicsCardTest {
         // The same figures on the built-in screen are taken at face value.
         assertEquals("203.2 × 127.0 mm (9.43\" diagonal)", size(virtual.copy(id = 0)))
 
-        // A panel declared as 53 × 87 mm for 720 × 1600 pixels.
-        val wrong = display.copy(widthPx = 720, heightPx = 1600, xdpi = 345.056f, ydpi = 467.126f)
+        // A panel declared as 53 × 88 mm for 720 × 1600 pixels.
+        val wrong = display.copy(widthPx = 720, heightPx = 1600, xdpi = 345f, ydpi = 460f)
         assertEquals(true, size(wrong).startsWith("Not known"))
         assertEquals("720 × 1600 px\nPhysical size not known", rows(displays = listOf(wrong)).getValue("Display").value)
     }
@@ -140,10 +140,10 @@ class BasicsCardTest {
     @Test
     fun manufacturerIsNotRepeatedWhenTheModelStartsWithIt() {
         val section = BasicsCard.section(
-            build("samsung", "Samsung Galaxy"), null, null, null, null, null, null, null, null,
+            build("acme", "Acme Galaxy"), null, null, null, null, null, null, null, null,
         )
         val rows = section.groups.single().items.associateBy { it.label }
-        assertEquals("Samsung Galaxy", rows.getValue("Device").value)
+        assertEquals("Acme Galaxy", rows.getValue("Device").value)
     }
 
     @Test

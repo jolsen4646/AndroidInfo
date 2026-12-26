@@ -53,8 +53,8 @@ private val REQUEST_BLUETOOTH = InfoAction.RequestPermission(BLUETOOTH)
 
 class GatedRowsTest {
     private fun build(apiLevel: Int = 37) = BuildInfo(
-        manufacturer = "Google", brand = "google", model = "Pixel 10", device = "frankel", product = "frankel",
-        board = "frankel", hardware = "frankel", socManufacturer = "Google", socModel = "Tensor G5", sku = null,
+        manufacturer = "Acme", brand = "acme", model = "Model 1", device = "codename", product = "codename",
+        board = "codename", hardware = "codename", socManufacturer = "Acme", socModel = "Chip 1", sku = null,
         supportedAbis = listOf("arm64-v8a"), supports64Bit = true, androidVersion = "17", displayVersion = "17",
         apiLevel = apiLevel, codename = "REL", securityPatch = "2026-12-05", mediaPerformanceClass = 0,
         buildId = "ID", buildDisplay = "ID", incremental = "1", type = "user", tags = "release-keys",
@@ -109,7 +109,7 @@ class GatedRowsTest {
                 ),
             ),
             cellular = CellularSnapshot(
-                1, true, true, true, true, 1, 2, listOf(5), "Carrier", "Carrier", "310260", "us", "Carrier", "310260", "us",
+                1, true, true, true, true, 1, 2, listOf(5), "Carrier", "Carrier", "00101", "us", "Carrier", "00101", "us",
                 false, false, true, true, true, signalLevel = 3, signalDbm = -95,
                 dataNetworkType = if (hasPhone || apiLevel >= 33) 20 else null,
                 phoneNumber = if (hasPhone) "NUMBER-1" else null,
@@ -119,7 +119,7 @@ class GatedRowsTest {
             platform = null, satellite = null,
             bluetooth = BluetoothSnapshot(
                 enabled = true, leFeatures = listOf("LE 2M PHY (faster)" to true), leAudio = true,
-                name = if (hasBluetooth) "Pixel 10" else null,
+                name = if (hasBluetooth) "Model 1" else null,
                 pairedDevices = if (hasBluetooth) listOf(PairedDeviceSnapshot("Buds", 3, 0x0400)) else null,
             ),
             // IDENTIFIERS-CARD: identifiers = identifiers,
@@ -174,7 +174,7 @@ class GatedRowsTest {
         assertEquals("MAC-1", value(r, "network", "Access point address"))
         assertEquals("NUMBER-1", value(r, "cellular", "Phone number"))
         assertEquals("Carrier · Physical SIM · US · NUMBER-1", value(r, "cellular", "SIM 1 details"))
-        assertEquals("Pixel 10", value(r, "bluetooth", "Device name"))
+        assertEquals("Model 1", value(r, "bluetooth", "Device name"))
         assertEquals("Audio / video · Classic + Low Energy", value(r, "bluetooth", "Buds"))
     }
 
@@ -262,8 +262,8 @@ class GatedRowsTest {
 
     @Test
     fun printersAreFoundAmongPairedDevices() {
-        assertTrue(PrinterCard.isPrinter(PairedDeviceSnapshot("Inner Printer", 2, 0x1F00)))
-        assertTrue(PrinterCard.isPrinter(PairedDeviceSnapshot("TM-P20", 1, 0x0600, 0x0680)))
+        assertTrue(PrinterCard.isPrinter(PairedDeviceSnapshot("Test Printer", 2, 0x1F00)))
+        assertTrue(PrinterCard.isPrinter(PairedDeviceSnapshot("Receipt 2", 1, 0x0600, 0x0680)))
         assertFalse(PrinterCard.isPrinter(PairedDeviceSnapshot("Scanner", 1, 0x0600, 0x0640)))
         assertFalse(PrinterCard.isPrinter(PairedDeviceSnapshot("Buds", 3, 0x0400, 0x0404)))
 
@@ -271,20 +271,20 @@ class GatedRowsTest {
         assertEquals("None paired", value(r, "printers", "Bluetooth printers"))
         val off = r.copy(static = r.static.copy(bluetooth = r.static.bluetooth!!.copy(enabled = false, pairedDevices = null)))
         assertEquals("Switch Bluetooth on to list them", value(off, "printers", "Bluetooth printers"))
-        val withPrinter = r.static.bluetooth.copy(pairedDevices = listOf(PairedDeviceSnapshot("InnerPrinter", 1, null)))
+        val withPrinter = r.static.bluetooth.copy(pairedDevices = listOf(PairedDeviceSnapshot("TestPrinter", 1, null)))
         val found = r.copy(static = r.static.copy(bluetooth = withPrinter))
-        assertTrue(value(found, "printers", "InnerPrinter") != null)
+        assertTrue(value(found, "printers", "TestPrinter") != null)
         assertNull(value(found, "printers", "Bluetooth printers"))
     }
 
     @Test
     fun aUsbPrinterIsInBothItsCards() {
         val printer = UsbDeviceSnapshot(
-            "/dev/bus/usb/001/002", 0x04b8, 0x0202, "EPSON", "TM-T88V", "2.00", 0, 0, 0,
+            "/dev/bus/usb/001/002", 0x1234, 0x5678, "Maker", "Receipt 1", "2.00", 0, 0, 0,
             listOf(UsbConfigurationSnapshot(2, true, listOf(UsbInterfaceSnapshot(7, 1, 2)))),
         )
         val r = readings().let { it.copy(static = it.static.copy(usb = UsbSnapshot(listOf(printer)))) }
-        assertEquals("ID 04b8:0202", value(r, "printers", "EPSON TM-T88V"))
+        assertEquals("ID 1234:5678", value(r, "printers", "Maker Receipt 1"))
         assertEquals("Printer", value(r, "usb", "Kind"))
     }
 

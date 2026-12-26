@@ -10,7 +10,7 @@ class BatteryCardTest {
     private val charging = 2
     private val discharging = 3
 
-    private fun battery(level: Int, status: Int, microAmps: Int?, microAh: Int?, millivolts: Int = 8_594, tenths: Int = 250) = BatterySnapshot(
+    private fun battery(level: Int, status: Int, microAmps: Int?, microAh: Int?, millivolts: Int = 8_000, tenths: Int = 250) = BatterySnapshot(
         level = level, scale = 100, present = true, status = status, plugged = 2, health = 2, temperature = tenths,
         voltageMv = millivolts, technology = "Li-ion", currentMicroAmps = microAmps, chargeCounterMicroAh = microAh,
         cycleCountSupported = false, cycleCount = null,
@@ -22,10 +22,10 @@ class BatteryCardTest {
 
     @Test
     fun plausibleReadingsAreShownPlain() {
-        val rows = rows(battery(97, charging, 450_000, 4_914_020, millivolts = 4_361))
+        val rows = rows(battery(97, charging, 450_000, 4_000_000, millivolts = 4_000))
         assertEquals("450 mA", rows["Current"])
-        assertEquals("4914 mAh", rows["Remaining charge"])
-        assertEquals("4.361 V", rows["Voltage"])
+        assertEquals("4000 mAh", rows["Remaining charge"])
+        assertEquals("4.000 V", rows["Voltage"])
         assertEquals("25.0 °C", rows["Temperature"])
     }
 

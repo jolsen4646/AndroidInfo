@@ -19,8 +19,8 @@ class ReportFileNameTest {
 
     @Test
     fun theNameHoldsTheDeviceAndTheLocalTime() {
-        assertEquals("androidinfo-LANDI-M20-20261224-150230.json", name("LANDI M20"))
-        assertEquals("androidinfo-SUNMI-D3_PRO-20261224-150230.json", name("SUNMI D3_PRO"))
+        assertEquals("androidinfo-Acme-X1-20261224-150230.json", name("Acme X1"))
+        assertEquals("androidinfo-Acme-X1_PRO-20261224-150230.json", name("Acme X1_PRO"))
     }
 
     @Test

@@ -44,7 +44,7 @@ class CpuInfoParserTest {
         CPU part	: 0xfff
         CPU revision	: 0
 
-        Hardware	: Qualcomm Technologies, Inc SM8350
+        Hardware	: Example SoC
     """.trimIndent()
 
     private val x86 = """
@@ -52,14 +52,14 @@ class CpuInfoParserTest {
         vendor_id	: GenuineIntel
         cpu family	: 6
         model		: 142
-        model name	: Intel(R) Core(TM) i7-8650U CPU @ 1.90GHz
+        model name	: Example CPU
         flags		: fpu vme de pse sse sse2 avx2
 
         processor	: 1
         vendor_id	: GenuineIntel
         cpu family	: 6
         model		: 142
-        model name	: Intel(R) Core(TM) i7-8650U CPU @ 1.90GHz
+        model name	: Example CPU
         flags		: fpu vme de pse sse sse2 avx2
     """.trimIndent()
 
@@ -80,7 +80,7 @@ class CpuInfoParserTest {
     @Test
     fun arm64HardwareLineIsNotAttributedToTheLastCore() {
         val info = CpuInfoParser.parse(arm64BigLittle)
-        assertEquals("Qualcomm Technologies, Inc SM8350", info.hardware)
+        assertEquals("Example SoC", info.hardware)
         assertEquals(0x51, info.cores.last().implementer)
     }
 
@@ -95,7 +95,7 @@ class CpuInfoParserTest {
     fun x86UsesModelNameAndFlags() {
         val info = CpuInfoParser.parse(x86)
         assertEquals(2, info.cores.size)
-        assertEquals("Intel(R) Core(TM) i7-8650U CPU @ 1.90GHz", info.cores[0].name)
+        assertEquals("Example CPU", info.cores[0].name)
         assertEquals("GenuineIntel", info.vendorId)
         assertEquals(listOf("fpu", "vme", "de", "pse", "sse", "sse2", "avx2"), info.features)
         assertNull(info.hardware)

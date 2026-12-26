@@ -17,7 +17,7 @@ import org.junit.Test
 /** An identifier is shown only if the device returned it; otherwise the row says who closed it and when. */
 class IdentifiersCardTest {
     private fun build(apiLevel: Int) = BuildInfo(
-        manufacturer = "Google", brand = "google", model = "Pixel", device = "d", product = "p",
+        manufacturer = "Acme", brand = "acme", model = "Model", device = "d", product = "p",
         board = "b", hardware = "h", socManufacturer = null, socModel = null, sku = null,
         supportedAbis = listOf("arm64-v8a"), supports64Bit = true, androidVersion = "x", displayVersion = "x",
         apiLevel = apiLevel, codename = "REL", securityPatch = "2026-12-05", mediaPerformanceClass = 0,

@@ -70,6 +70,6 @@ object Formatters {
 
     fun decimal(value: Double, digits: Int = 2): String = String.format(Locale.US, "%.${digits}f", value)
 
-    /** Vendor and product ID as usually written, e.g. "0b95:1790". */
+    /** Vendor and product ID as usually written, e.g. "1234:5678". */
     fun usbId(vendorId: Int, productId: Int): String = String.format(Locale.US, "%04x:%04x", vendorId, productId)
 }
