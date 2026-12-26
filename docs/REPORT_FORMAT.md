@@ -74,7 +74,7 @@ Recognise a report by its `format` field, not by its file name.
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | string | Always `"androidinfo-report"`. Use it to recognise the document. |
-| `formatVersion` | integer | `1`. Raised when a change would break a consumer written for the previous shape (a field removed, renamed or given a new meaning). New optional fields do not raise it, so ignore fields you do not know. |
+| `formatVersion` | integer | The version of this format, now `1`. See [Format versions](#format-versions). |
 | `title` | string | `AndroidInfo report: <device>`, where `<device>` is the Basics card's "Device" value; `AndroidInfo report` if that is missing. |
 | `generatedAt` | string | When the report was shared or saved: ISO-8601, UTC, to the second. |
 | `cards` | array | The cards, in the order the app shows them. All rows are included whether or not a card is expanded on screen. |
@@ -102,6 +102,23 @@ Recognise a report by its `format` field, not by its file name.
 | `value` | string or null | always | The text the app shows. Lines of a multi-line value are separated by `\n`. `null` only when `needsPermission` is present. |
 | `needsPermission` | string | only on locked rows | The row exists on this device but the user has not allowed the permission it needs: `location`, `phone` or `bluetooth`. A row waiting for *precise* location also says `location`. |
 | `fraction` | number | only on rows with a usage bar | 0 to 1, three decimals: the filled part of the bar (battery level, volume levels, and similar). |
+
+## Format versions
+
+The report has a version of its own, independent of the app's version. It goes up by one with every change of
+structure or format, whether or not existing consumers can still read the report:
+
+- a field added, removed, renamed or given a new meaning, or a new `needsPermission` value
+- a card added or removed, or rows moved to another card
+- values written in another way: units, numbers, dates and times, separators, or the fixed phrases under [Values](#values)
+- another file type, encoding or file name pattern
+
+New or removed rows within a card, and the wording of labels and descriptions, are content and can change without a
+new version.
+
+| Version | Since app version | Change |
+|---|---|---|
+| 1 | 1.0.0 | The format described here. |
 
 ## Values
 
@@ -135,10 +152,10 @@ Rows waiting for a permission are *not* left out: they appear with `"value": nul
   + `label` identifies most rows, but not where labels or group titles come from the hardware: two
   identical USB devices give two groups with the same title, and two unnamed hubs give two `USB hub`
   rows in one group. Go through all the groups and rows of such a card instead of taking the first match.
-- **Labels, group titles and value wording can change** between app versions without a new
-  `formatVersion`; card `id`s and the field names above will not.
-- **Rows can move to another card.** Thermal status, headroom and the temperature sensors were in the
-  `battery` card, in a group titled `Thermal`, until they got a `thermal` card of their own.
+- **Labels, group titles and descriptions can change** between app versions without a new
+  `formatVersion`; the fields above, the set of cards and the way values are written will not.
+- **Rows can move to another card**, with a new `formatVersion`. In reports made before app version 1.0.0, thermal status,
+  headroom and the temperature sensors can be in the `battery` card, although those also say version 1.
 - **Some labels and group titles are data**, e.g. sensor names, temperature sensor names, codec names, paired Bluetooth device
   names, and the USB card's group titles, which are product names.
 - **A reading can be marked as improbable**: battery and temperature values that can hardly be true keep

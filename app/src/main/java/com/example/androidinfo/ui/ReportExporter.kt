@@ -15,8 +15,8 @@ import java.util.TimeZone
 
 /**
  * The shared or saved report: every card but the hardware tests, as JSON. The format is documented in docs/REPORT_FORMAT.md and
- * pinned by ReportFormatTest; change all three together, and raise [FORMAT_VERSION] when a
- * consumer written for the old shape would break.
+ * pinned by ReportFormatTest; change all three together, and raise [FORMAT_VERSION] with
+ * every change of structure or format. It is the report's own version, independent of the app's.
  */
 object ReportExporter {
     const val FORMAT = "androidinfo-report"
