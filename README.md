@@ -218,6 +218,14 @@ On Windows use `gradlew.bat`. The debug APK is written to `app/build/outputs/apk
 `./gradlew assembleRelease` produces an unsigned APK; add a signing configuration before distributing it.
 Judge speed with a release build: a debug build scrolls far less smoothly, above all on slower devices.
 
+## Versions and releases
+
+Work happens on the `development` branch. `main` receives it by pull request, for releases only.
+
+The version is `major.minor.patch`, set in one place, `appVersion` in `app/build.gradle.kts`; Android's version code
+is worked out from it. Raise *major* when something existing changes in an incompatible way, such as the report format,
+*minor* for new features, and *patch* for fixes only. `CHANGELOG.md` lists what changed in each version.
+
 ## Project layout
 
 ```

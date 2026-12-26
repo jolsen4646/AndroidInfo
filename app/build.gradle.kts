@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// The app's version, as major.minor.patch. This is the only place to change it; see "Versions and releases" in README.md.
+val appVersion = "1.0.0"
+
 android {
     namespace = "com.example.androidinfo"
     compileSdk {
@@ -13,8 +16,12 @@ android {
         applicationId = "com.example.androidinfo"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // 1.2.3 becomes 10203, so that it always rises with the version; minor and patch go up to 99.
+        versionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) ->
+            require(minor in 0..99 && patch in 0..99) { "Minor and patch must be 0 to 99: $appVersion" }
+            major * 10_000 + minor * 100 + patch
+        }
+        versionName = appVersion
     }
 
     buildTypes {
