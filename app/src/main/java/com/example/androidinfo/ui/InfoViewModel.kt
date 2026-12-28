@@ -45,6 +45,8 @@ import com.example.androidinfo.data.readers.Readers
 import com.example.androidinfo.data.readers.SatelliteSkyReader
 import com.example.androidinfo.nfc.NfcAntennaData
 import com.example.androidinfo.tests.EscPos
+import com.example.androidinfo.tests.Flashlight
+import com.example.androidinfo.tests.FlashlightState
 import com.example.androidinfo.tests.KeyLog
 import com.example.androidinfo.tests.KeyPress
 import com.example.androidinfo.tests.NfcCardResult
@@ -331,6 +333,17 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         _nfcTest.value = null
     }
 
+    private val _flashlight = MutableStateFlow(FlashlightState())
+
+    /** The light of the flashlight test. Held here so that it stays on when the screen is rotated. */
+    val flashlight: StateFlow<FlashlightState> = _flashlight.asStateFlow()
+
+    fun switchFlashlight(on: Boolean) {
+        val cameraId = (_deviceTest.value as? InfoAction.TestFlashlight)?.cameraId ?: return
+        val problem = Flashlight(context, cameraId).switch(on)
+        _flashlight.update { FlashlightState(on = if (problem == null) on else it.on, problem = problem) }
+    }
+
     private val _keyLog = MutableStateFlow(KeyLog())
     private val _deviceTest = MutableStateFlow<InfoAction.DeviceTest?>(null)
 
@@ -358,6 +371,9 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeDeviceTest() {
+        // However the test ends, the light goes off.
+        if (_flashlight.value.on) switchFlashlight(false)
+        _flashlight.value = FlashlightState()
         _deviceTest.value = null
         _keyLog.value = KeyLog()
     }
@@ -430,6 +446,7 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     fun antennaData(): NfcAntennaData? = staticReadings.value?.nfc?.antenna
 
     override fun onCleared() {
+        closeDeviceTest()
         guarded { context.unregisterReceiver(switchReceiver) }
         displayManager.unregisterDisplayListener(displayListener)
         cameraManager.unregisterAvailabilityCallback(cameraCallback)

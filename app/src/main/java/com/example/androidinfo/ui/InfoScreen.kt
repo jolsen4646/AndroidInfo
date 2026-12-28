@@ -58,7 +58,6 @@ import com.example.androidinfo.data.InfoAction
 import com.example.androidinfo.data.InfoSection
 import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.cards.Cards
-import com.example.androidinfo.nfc.NfcAntennaData
 import com.example.androidinfo.tests.DocumentTestPage
 import com.example.androidinfo.tests.NfcCardTest
 import com.example.androidinfo.tests.VibrationTest
@@ -94,7 +93,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
     val printTest by viewModel.printTest.collectAsStateWithLifecycle()
     val deviceTest by viewModel.deviceTest.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(EXPANDED_BY_DEFAULT) }
-    var antennaOverlay by remember { mutableStateOf<NfcAntennaData?>(null) }
+    var showAntenna by rememberSaveable { mutableStateOf(false) }
 
     // A permission is only ever asked for here, in answer to a tap: on a row or test that needs it,
     // or on the top-bar button that asks for everything the rows still need.
@@ -212,7 +211,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                                 },
                                 onAction = { action ->
                                     when (action) {
-                                        InfoAction.ShowNfcAntenna -> antennaOverlay = viewModel.antennaData()
+                                        InfoAction.ShowNfcAntenna -> showAntenna = true
                                         InfoAction.TestNfc -> startNfcTest()
                                         is InfoAction.DeviceTest -> viewModel.openDeviceTest(action)?.let { request(listOf(it)) }
                                         InfoAction.TestVibration -> {
@@ -246,14 +245,17 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                 KeyTestScreen(keyLog, onText = viewModel::onTextReceived, onCopied = viewModel::onTextCopied, onClose = viewModel::closeDeviceTest)
             }
             is InfoAction.TestCamera -> CameraPreviewScreen(test.cameraId, onClose = viewModel::closeDeviceTest)
-            is InfoAction.TestFlashlight -> FlashlightTestDialog(test.cameraId, onClose = viewModel::closeDeviceTest)
+            is InfoAction.TestFlashlight -> {
+                val light by viewModel.flashlight.collectAsStateWithLifecycle()
+                FlashlightTestDialog(test.cameraId, light, onSwitch = viewModel::switchFlashlight, onClose = viewModel::closeDeviceTest)
+            }
             InfoAction.TestSensors -> SensorTestScreen(onClose = viewModel::closeDeviceTest)
             InfoAction.TestMicrophone -> MicrophoneTestDialog(onClose = viewModel::closeDeviceTest)
             InfoAction.TestSpeaker -> SpeakerTestDialog(onClose = viewModel::closeDeviceTest)
         }
 
-        antennaOverlay?.let { data ->
-            NfcAntennaOverlay(data = data, onDismiss = { antennaOverlay = null })
+        if (showAntenna) {
+            viewModel.antennaData()?.let { NfcAntennaOverlay(data = it, onDismiss = { showAntenna = false }) }
         }
     }
 }

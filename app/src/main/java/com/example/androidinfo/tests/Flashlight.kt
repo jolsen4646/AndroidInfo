@@ -5,6 +5,9 @@ import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraManager
 import com.example.androidinfo.data.AppLog
 
+/** Whether the light is on, and why the last switching failed, if it did. */
+data class FlashlightState(val on: Boolean = false, val problem: String? = null)
+
 /** Switches a camera's light on and off, which needs no camera permission. */
 class Flashlight(context: Context, private val cameraId: String) {
     private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager

@@ -18,6 +18,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,9 +39,10 @@ private const val VOLUME_CHECK_MS = 300L
 fun SpeakerTestDialog(onClose: () -> Unit) {
     val context = LocalContext.current
     var volume by remember { mutableStateOf(SpeakerTest.volume(context)) }
-    var playing by remember { mutableStateOf<SpeakerTest.Side?>(null) }
-    var output by remember { mutableStateOf<Int?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    // A tone cut off by rotating the screen is played again.
+    var playing by rememberSaveable { mutableStateOf<SpeakerTest.Side?>(null) }
+    var output by rememberSaveable { mutableStateOf<Int?>(null) }
+    var failed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             volume = SpeakerTest.volume(context)
@@ -84,7 +86,7 @@ fun SpeakerTestDialog(onClose: () -> Unit) {
 @Composable
 fun MicrophoneTestDialog(onClose: () -> Unit) {
     var state by remember { mutableStateOf<MicrophoneTest.State?>(null) }
-    var peak by remember { mutableStateOf<Float?>(null) }
+    var peak by rememberSaveable { mutableStateOf<Float?>(null) }
     LaunchedEffect(Unit) {
         MicrophoneTest.levels().collect { new ->
             state = new

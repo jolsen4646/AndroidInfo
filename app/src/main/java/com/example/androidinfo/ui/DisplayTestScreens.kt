@@ -2,6 +2,7 @@ package com.example.androidinfo.ui
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
@@ -161,6 +162,7 @@ fun TouchTest(displayId: Int, onClose: () -> Unit) {
     }
     BackHandler(onBack = onClose)
     HideSystemBars(activity)
+    LockRotation(activity)
     val notice = listOf(
         "Display $displayId is being tested",
         "If it does not react, it has no touch, or does not pass it on to apps",
@@ -226,6 +228,18 @@ private fun connectedDisplays(activity: Activity): List<Display> {
 
 @Suppress("DEPRECATION") // Activity.getDisplay needs API 30.
 private fun Activity.displayId(): Int = windowManager.defaultDisplay.displayId
+
+/**
+ * Reaching every edge of a handheld device easily turns the screen, which would start the touch test
+ * over. From Android 16 the system ignores this on tablets and other large screens.
+ */
+@Composable
+private fun LockRotation(activity: Activity) {
+    DisposableEffect(activity) {
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
+}
 
 /** They would cover part of a test, and an app cannot dim them. */
 @Composable
