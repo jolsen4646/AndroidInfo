@@ -1,16 +1,16 @@
 package com.example.androidinfo.tests
 
-/** The full-screen patterns, in the order shown, and what each one reveals. */
-enum class TestPattern(val title: String, val lookFor: String, val solid: Int? = null) {
-    BLACK("Black", "Bright dots are stuck pixels; bright edges are light leaking in", 0xFF000000.toInt()),
-    WHITE("White", "Dark dots are dead pixels; look for stains and uneven light", 0xFFFFFFFF.toInt()),
-    RED("Red", "Dots of another colour are faulty pixels", 0xFFFF0000.toInt()),
-    GREEN("Green", "Dots of another colour are faulty pixels", 0xFF00FF00.toInt()),
-    BLUE("Blue", "Dots of another colour are faulty pixels", 0xFF0000FF.toInt()),
-    GREY_GRADIENT("Grey gradient", "Even steps above, a smooth change below, no tint of colour"),
-    COLOUR_GRADIENT("Colour gradient", "Smooth red, green and blue, without stripes"),
-    GRID("Grid", "The red border shows on all four sides, and the circle is round"),
-    FINE_LINES("Fine lines", "Lines one pixel wide are sharp, without colour or flicker"),
+/** The full-screen patterns, in the order shown. What to look for in each is in `README.md`. */
+enum class TestPattern(val title: String, val solid: Int? = null) {
+    BLACK("Black", 0xFF000000.toInt()),
+    WHITE("White", 0xFFFFFFFF.toInt()),
+    RED("Red", 0xFFFF0000.toInt()),
+    GREEN("Green", 0xFF00FF00.toInt()),
+    BLUE("Blue", 0xFF0000FF.toInt()),
+    GREY_GRADIENT("Grey gradient"),
+    COLOUR_GRADIENT("Colour gradient"),
+    GRID("Grid"),
+    FINE_LINES("Fine lines"),
     ;
 
     /** The pattern after this one, or null after the last. */

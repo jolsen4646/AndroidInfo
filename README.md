@@ -109,8 +109,15 @@ same Bluetooth access as the Printers card, and for a USB printer Android shows 
 - **Identify displays** shows each display's number, name and resolution on it, over a dimmed
   picture of what was there. It stays until any screen is touched.
 - **Test patterns** fills every display at once with plain colours, gradients, a grid and one-pixel lines, for
-  finding faulty pixels, banding and cut-off edges. A text at the bottom says for 3 seconds what to look for. Tap any
-  display for the next one.
+  finding faulty pixels, banding and cut-off edges. Tap any display for the next one; Back closes the test. A text at
+  the bottom says so for the first 3 seconds, and nothing covers the patterns after that. What to look for:
+  - Black: bright dots are stuck pixels; bright edges are light leaking in.
+  - White: dark dots are dead pixels; look for stains and uneven light.
+  - Red, green, blue: dots of another colour are faulty pixels.
+  - Grey gradient: even steps above, a smooth change below, no tint of colour.
+  - Colour gradient: smooth red, green and blue, without stripes.
+  - Grid: the red border shows on all four sides, and the circle is round.
+  - Fine lines: sharp lines one pixel wide, without colour or flicker.
 - **Touch test**, one for each display, turns the squares of a grid green as they are touched, and counts fingers. Edge
   swipes do not count as Back; hold one finger still for 2 seconds to close it. Meanwhile every other display is
   black with a notice, and touching it closes the test. Without that, touches on a display that mirrors the main one

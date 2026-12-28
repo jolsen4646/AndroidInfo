@@ -3,7 +3,6 @@ package com.example.androidinfo.tests
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.view.MotionEvent
@@ -24,10 +23,7 @@ class IdentifyView(
     fonts: OverlayStyle.Fonts,
     private val onTouched: () -> Unit,
 ) : View(context) {
-    private val large = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        isFakeBoldText = true
-    }
+    private val large = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFakeBoldText = true }
     private val text = OverlayText(this, fonts)
     private val numberBounds = Rect()
     private val nameBounds = Rect()
@@ -57,10 +53,12 @@ class IdentifyView(
             gap *= scale
         }
         val top = (height - blockHeight()) / 2
+        val outline = OverlayStyle.OUTLINE_DP * resources.displayMetrics.density
         large.textSize = numberSize
-        canvas.drawText(number, width / 2f - numberBounds.exactCenterX(), top - numberBounds.top, large)
+        canvas.drawOutlined(number, width / 2f - numberBounds.exactCenterX(), top - numberBounds.top, large, outline)
         large.textSize = nameSize
-        canvas.drawText(name, width / 2f - nameBounds.exactCenterX(), top + numberBounds.height() + gap - nameBounds.top, large)
+        val nameTop = top + numberBounds.height() + gap
+        canvas.drawOutlined(name, width / 2f - nameBounds.exactCenterX(), nameTop - nameBounds.top, large, outline)
     }
 
     /** [size], or as much of it as fits the width. Leaves the extent of the drawn text in [bounds]. */

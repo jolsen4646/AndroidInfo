@@ -24,7 +24,7 @@ class PatternView(context: Context, fonts: OverlayStyle.Fonts, onTap: () -> Unit
             invalidate()
         }
 
-    /** Shown over the pattern. The text gets a black background, so that it can be read on any pattern. */
+    /** Shown over the pattern, at the bottom. */
     var hint: List<String> = emptyList()
         set(value) {
             field = value
@@ -54,7 +54,7 @@ class PatternView(context: Context, fonts: OverlayStyle.Fonts, onTap: () -> Unit
             pattern == TestPattern.GRID -> grid(canvas)
             else -> fineLines(canvas)
         }
-        text.draw(canvas, hint, onPanel = true)
+        text.draw(canvas, hint)
     }
 
     /** Horizontal bands, each coloured column by column. */

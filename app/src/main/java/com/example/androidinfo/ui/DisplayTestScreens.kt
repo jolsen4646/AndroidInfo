@@ -83,21 +83,21 @@ private fun overlayFonts(): OverlayStyle.Fonts {
 
 /**
  * One pattern after another, each on every display at once, so that the displays can also be
- * compared. A tap on any of them moves all of them on; the test closes after the last pattern.
+ * compared. A tap on any of them moves all of them on; the test closes after the last pattern. How to
+ * go on is shown only at the start, so that nothing covers the patterns after the first.
  */
 @Composable
 fun PatternTest(onClose: () -> Unit) {
     val activity = LocalActivity.current ?: return
     var pattern by rememberSaveable { mutableStateOf(TestPattern.BLACK) }
-    var refused by remember { mutableStateOf(setOf<Int>()) }
-    var hint by remember { mutableStateOf(true) }
+    var hint by rememberSaveable { mutableStateOf(true) }
     fun next() {
+        hint = false
         pattern = pattern.next() ?: return onClose()
     }
     BackHandler(onBack = onClose)
     HideSystemBars(activity)
-    LaunchedEffect(pattern) {
-        hint = true
+    LaunchedEffect(Unit) {
         delay(HINT_MS)
         hint = false
     }
@@ -107,11 +107,9 @@ fun PatternTest(onClose: () -> Unit) {
         emptyList()
     } else {
         listOf(
-            "${pattern.title} (${pattern.ordinal + 1} of ${TestPattern.entries.size})",
-            pattern.lookFor,
             "Tap ${if (displays.size > 1) "any display" else "the screen"} for the next pattern",
             "Back closes the test",
-        ) + displays.filter { it.displayId in refused }.map { "Display ${it.displayId} does not take content from apps, so it is not tested" }
+        )
     }
     for (display in displays) {
         if (display.displayId == activity.displayId()) continue
@@ -121,7 +119,7 @@ fun PatternTest(onClose: () -> Unit) {
                 activity,
                 display,
                 onBack = onClose,
-                onRefused = { refused += display.displayId },
+                onRefused = {},
                 make = { context -> PatternView(context, fonts, ::next).also { view = it } },
             )
             LaunchedEffect(view, pattern, lines) {

@@ -15,8 +15,9 @@ import kotlin.math.roundToInt
 
 /**
  * The look shared by everything that covers a whole screen: the display tests and the NFC antenna
- * locator. The text is small, white and at the bottom, the first line in the title font and the rest
- * in the body font. Identify displays and the locator leave what was there visible, dimmed; the
+ * locator. The text is small and at the bottom, the first line in the title font and the rest in the
+ * body font. It is white with a black outline, so that it can be read on any colour without a
+ * background. Identify displays and the locator leave what was there visible, dimmed; the
  * pattern and touch tests are opaque.
  */
 object OverlayStyle {
@@ -29,6 +30,9 @@ object OverlayStyle {
     /** Between two texts there. */
     const val LINE_GAP_DP = 6
 
+    /** Width of the black line around the letters. Half of it lies under the white. */
+    const val OUTLINE_DP = 3
+
     val dimColour = Color.argb((DIM * 255).roundToInt(), 0, 0, 0)
 
     /** Sizes in sp, since every display has its own density. */
@@ -37,12 +41,23 @@ object OverlayStyle {
     data class Fonts(val title: Font, val body: Font)
 }
 
+/** Draws [text] in white with the black outline of the [OverlayStyle], [outline] pixels wide. */
+fun Canvas.drawOutlined(text: String, x: Float, y: Float, paint: Paint, outline: Float) {
+    paint.style = Paint.Style.STROKE
+    paint.strokeJoin = Paint.Join.ROUND // Pointed joins stick out of letters such as M and W.
+    paint.strokeWidth = outline
+    paint.color = Color.BLACK
+    drawText(text, x, y, paint)
+    paint.style = Paint.Style.FILL
+    paint.color = Color.WHITE
+    drawText(text, x, y, paint)
+}
+
 /** Draws the text at the bottom of [view], an ordinary View, in the [OverlayStyle]. */
 class OverlayText(private val view: View, private val fonts: OverlayStyle.Fonts) {
     private class Row(val text: String, val font: OverlayStyle.Font, val top: Float)
 
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val panel = Paint().apply { color = Color.BLACK }
     private var bottomInset = 0
 
     init {
@@ -53,40 +68,30 @@ class OverlayText(private val view: View, private val fonts: OverlayStyle.Fonts)
         }
     }
 
-    /**
-     * Draws [texts], long ones wrapped, and returns where they begin. [onPanel] puts black
-     * behind them, for a view whose background may be light.
-     */
-    fun draw(canvas: Canvas, texts: List<String>, onPanel: Boolean = false): Float {
+    /** Draws [texts], long ones wrapped, and returns where they begin. */
+    fun draw(canvas: Canvas, texts: List<String>): Float {
         val margin = dp(OverlayStyle.MARGIN_DP)
-        val end = view.height - bottomInset - margin
         val rows = mutableListOf<Row>()
-        var top = end
-        var widest = 0f
+        var top = view.height - bottomInset - margin
         for ((index, text) in texts.withIndex().reversed()) {
             val font = if (index == 0) fonts.title else fonts.body
             use(font)
             for (part in wrapped(text, (view.width - 2 * margin).toInt()).asReversed()) {
                 top -= sp(font.height)
                 rows += Row(part, font, top)
-                widest = maxOf(widest, paint.measureText(part))
             }
             if (index > 0) top -= dp(OverlayStyle.LINE_GAP_DP)
         }
         val centre = view.width / 2f
-        if (onPanel && rows.isNotEmpty()) {
-            val padding = dp(OverlayStyle.LINE_GAP_DP)
-            canvas.drawRect(centre - widest / 2 - padding, top - padding, centre + widest / 2 + padding, end + padding, panel)
-        }
         for (row in rows) {
             use(row.font)
-            canvas.drawText(row.text, centre, row.top + (sp(row.font.height) - paint.ascent() - paint.descent()) / 2, paint)
+            val baseline = row.top + (sp(row.font.height) - paint.ascent() - paint.descent()) / 2
+            canvas.drawOutlined(row.text, centre, baseline, paint, dp(OverlayStyle.OUTLINE_DP))
         }
         return top
     }
 
     private fun use(font: OverlayStyle.Font) {
-        paint.color = Color.WHITE
         paint.typeface = if (font.medium) MEDIUM else Typeface.DEFAULT
         paint.textSize = sp(font.size)
         paint.letterSpacing = font.letterSpacing / font.size

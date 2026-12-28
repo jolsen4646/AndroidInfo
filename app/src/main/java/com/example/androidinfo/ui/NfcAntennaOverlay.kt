@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,6 +44,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -157,12 +160,20 @@ fun NfcAntennaOverlay(data: NfcAntennaData, onDismiss: () -> Unit) {
     }
 }
 
+/** In the [OverlayStyle]: the outline is the same text drawn behind the white one. */
 @Composable
-private fun Caption(
-    text: String,
-    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
-) {
-    Text(text = text, style = style, color = Color.White, textAlign = TextAlign.Center)
+private fun Caption(text: String, style: TextStyle = MaterialTheme.typography.bodyMedium) {
+    val outline = with(LocalDensity.current) { Stroke(OverlayStyle.OUTLINE_DP.dp.toPx(), join = StrokeJoin.Round) }
+    Box {
+        Text(
+            text = text,
+            style = style.copy(drawStyle = outline),
+            color = Color.Black,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.clearAndSetSemantics {}, // Or a screen reader would read it twice.
+        )
+        Text(text = text, style = style, color = Color.White, textAlign = TextAlign.Center)
+    }
 }
 
 /**
