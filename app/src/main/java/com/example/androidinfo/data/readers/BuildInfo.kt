@@ -36,11 +36,16 @@ data class BuildInfo(
     val fingerprint: String?,
     val bootloader: String?,
 ) {
-    /** Manufacturer and model as one name, without repeating the manufacturer. */
+    /** Maker and model as one name, without repeating the maker. */
     val deviceName: String?
         get() {
-            // Some builds (emulators, custom ROMs) leave the manufacturer as the placeholder "unknown".
-            val maker = manufacturer?.trim().orEmpty().takeUnless { it.equals(UNKNOWN, ignoreCase = true) }.orEmpty()
+            // The brand is the name a customer knows, so it wins where the two differ: the PAX A77
+            // gives "PAX" as its brand and "lephone" as its manufacturer. Where they differ only in
+            // case, the manufacturer is the better written one ("Google", not "google"). Some builds
+            // (emulators, custom ROMs) leave placeholders in either.
+            val made = manufacturer?.trim().orEmpty().takeUnless { it.lowercase() in PLACEHOLDERS }.orEmpty()
+            val sold = brand?.trim().orEmpty().takeUnless { it.lowercase() in PLACEHOLDERS }.orEmpty()
+            val maker = if (sold.isEmpty() || sold.equals(made, ignoreCase = true)) made else sold
             val name = model?.trim().orEmpty()
             return when {
                 name.isEmpty() -> maker.ifEmpty { null }
@@ -51,6 +56,7 @@ data class BuildInfo(
 
     companion object {
         private const val UNKNOWN = "unknown" // Same value as android.os.Build.UNKNOWN.
+        private val PLACEHOLDERS = setOf(UNKNOWN, "generic", "android")
 
         fun read(): BuildInfo {
             val atLeastS = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

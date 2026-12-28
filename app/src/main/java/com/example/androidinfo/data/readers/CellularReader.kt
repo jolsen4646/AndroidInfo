@@ -146,7 +146,11 @@ object CellularReader {
 
     private fun subscriptions(context: Context): List<SubscriptionSnapshot>? {
         val manager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager ?: return null
-        return guarded { manager.activeSubscriptionInfoList }?.map { info ->
+        // Some versions return null instead of an empty list when there is no SIM (seen on the PAX A77,
+        // Android 8.1). Null can also mean "not known", so the count decides.
+        val active = guarded { manager.activeSubscriptionInfoList }
+            ?: guarded { manager.activeSubscriptionInfoCount }?.takeIf { it == 0 }?.let { emptyList() }
+        return active?.map { info ->
             @Suppress("DEPRECATION") // info.number is the only source before API 33.
             val number = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 guarded { manager.getPhoneNumber(info.subscriptionId) }

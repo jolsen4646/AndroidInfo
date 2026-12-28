@@ -26,7 +26,7 @@ data class GnssSignalSnapshot(val constellation: Int, val frequencyMhz: Double, 
  * in view. Null fields need a newer Android version or were not reported.
  */
 data class LocationSnapshot(
-    /** The master location switch; null before API 28. */
+    /** The master location switch; null if it cannot be told. */
     val locationEnabled: Boolean?,
     val providers: List<LocationProviderSnapshot>,
     val gnssModel: String?,
@@ -45,9 +45,10 @@ object LocationReader {
     fun read(context: Context): LocationSnapshot {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val capabilities = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) guarded { manager.gnssCapabilities } else null
+        val providers = guarded { manager.allProviders }.orEmpty().sorted().map { provider(manager, it) }
         return LocationSnapshot(
-            locationEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) guarded { manager.isLocationEnabled } else null,
-            providers = guarded { manager.allProviders }.orEmpty().sorted().map { provider(manager, it) },
+            locationEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) guarded { manager.isLocationEnabled } else switchedOn(providers),
+            providers = providers,
             gnssModel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) guarded { manager.gnssHardwareModelName } else null,
             gnssYear = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) guarded { manager.gnssYearOfHardware }?.takeIf { it > 0 } else null,
             capabilities = capabilities?.let { c ->
@@ -101,6 +102,13 @@ object LocationReader {
             .maxByOrNull { it.time }
             ?.let(SatelliteSkyReader::position)
     }
+
+    /**
+     * Before Android 9 the location switch only turned the providers on and off, so it is on when any
+     * of them is. The passive one never finds a position itself and always counts as on.
+     */
+    fun switchedOn(providers: List<LocationProviderSnapshot>): Boolean? =
+        providers.filter { it.name != LocationManager.PASSIVE_PROVIDER }.mapNotNull { it.enabled }.ifEmpty { null }?.any { it }
 
     private fun provider(manager: LocationManager, name: String): LocationProviderSnapshot {
         val enabled = guarded { manager.isProviderEnabled(name) }

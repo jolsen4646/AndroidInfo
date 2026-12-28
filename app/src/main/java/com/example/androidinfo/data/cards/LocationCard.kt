@@ -22,6 +22,8 @@ import java.util.Locale
 /** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
 @SuppressLint("InlinedApi")
 object LocationCard {
+    private const val SWITCHED_OFF = "Location is switched off"
+
     /** [nowMs] is the wall-clock time of the reading, used only for the age of the last fix. */
     fun section(
         location: LocationSnapshot,
@@ -41,11 +43,10 @@ object LocationCard {
                 group {
                     row("GPS / GNSS receiver") { features?.has(PackageManager.FEATURE_LOCATION_GPS)?.let(::yesNo) }
                     row("Network location") { features?.has(PackageManager.FEATURE_LOCATION_NETWORK)?.let(::yesNo) }
-                    if (build.apiLevel >= Api.P) {
-                        row("Location switched on") { location.locationEnabled?.let(::yesNo) }
-                    }
+                    row("Location switched on") { location.locationEnabled?.let(::yesNo) }
                     gatedRow("Position", gates.location) {
-                        (sky?.position ?: location.lastPosition)?.let { describe(it, nowMs) } ?: "No fix yet"
+                        (sky?.position ?: location.lastPosition)?.let { describe(it, nowMs) }
+                            ?: if (location.locationEnabled == false) SWITCHED_OFF else "No fix yet"
                     }
                 },
                 group("Satellites") {
@@ -56,7 +57,7 @@ object LocationCard {
                         build.apiLevel < Api.N -> row("Satellites in view") { "Reported from Android 7 only" }
                         !gates.preciseLocation.open || satellites == null -> gatedRow("Satellites in view", gates.preciseLocation) {
                             when {
-                                location.locationEnabled == false -> "Location is switched off"
+                                location.locationEnabled == false -> SWITCHED_OFF
                                 else -> "Searching…"
                             }
                         }

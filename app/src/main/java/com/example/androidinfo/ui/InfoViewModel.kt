@@ -375,12 +375,12 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         if (_deviceTest.value != InfoAction.TestKeys || event.keyCode == KeyEvent.KEYCODE_BACK) return false
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             val press = KeyPress(KeyLog.keyName(KeyEvent.keyCodeToString(event.keyCode)), event.device?.name ?: "unknown device")
-            _keyLog.update { it.pressed(press, event.unicodeChar.takeIf { code -> code > 0 }?.toChar()) }
+            _keyLog.update { it.pressed(press, event.unicodeChar.takeIf { code -> code > 0 }?.toChar(), event.eventTime) }
         }
         return true
     }
 
-    fun onTextReceived(text: String) = _keyLog.update { it.received(text) }
+    fun onTextReceived(text: String) = _keyLog.update { it.received(text, SystemClock.uptimeMillis()) }
 
     fun onTextCopied(text: String) = _keyLog.update { it.copied(text) }
 

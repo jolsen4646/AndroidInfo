@@ -25,14 +25,26 @@ import org.junit.Test
 class BasicsCardTest {
     private val gb = 1024L * 1024 * 1024
     private val storageGb = 1_000_000_000L
-    private fun build(manufacturer: String = "Acme", model: String = "Model 1") = BuildInfo(
-        manufacturer = manufacturer, brand = "acme", model = model, device = "codename", product = "codename",
+    private fun build(manufacturer: String = "Acme", model: String = "Model 1", brand: String = "acme") = BuildInfo(
+        manufacturer = manufacturer, brand = brand, model = model, device = "codename", product = "codename",
         board = "codename", hardware = "codename", socManufacturer = "Acme", socModel = "Chip 1", sku = null,
         supportedAbis = listOf("arm64-v8a"), supports64Bit = true, androidVersion = "17", displayVersion = "17",
         apiLevel = 37, codename = "REL", securityPatch = "2026-12-05", mediaPerformanceClass = 0,
         buildId = "ID", buildDisplay = "ID", incremental = "1", type = "user", tags = "release-keys",
         buildTimeMs = 0L, fingerprint = "fp", bootloader = "bl",
     )
+
+    @Test
+    fun theDeviceIsNamedAfterItsBrand() {
+        fun name(manufacturer: String, brand: String, model: String = "Model 1") = build(manufacturer, model, brand).deviceName
+        assertEquals("Shop Model 1", name("Factory", "Shop"))
+        assertEquals("Acme Model 1", name("Acme", "acme"))
+        assertEquals("Acme Model 1", name("Acme", "generic"))
+        assertEquals("Shop Model 1", name("unknown", "Shop"))
+        assertEquals("Android Model 1", name("unknown", "Android", "Android Model 1"))
+        assertEquals("Shop", name("Factory", "Shop", ""))
+    }
+
     private val parsed: ParsedCpuInfo = CpuInfoParser.parse("")
 
     private val cpu = CpuSnapshot("Acme", "Chip 1", 8, listOf("arm64-v8a"), true, parsed, emptyList(), null)
@@ -149,7 +161,7 @@ class BasicsCardTest {
     @Test
     fun placeholderManufacturerIsLeftOut() {
         val section = BasicsCard.section(
-            build("unknown", "Android SDK built for x86"), null, null, null, null, null, null, null, null,
+            build("unknown", "Android SDK built for x86", brand = "Android"), null, null, null, null, null, null, null, null,
         )
         val rows = section.groups.single().items.associateBy { it.label }
         assertEquals("Android SDK built for x86", rows.getValue("Device").value)
