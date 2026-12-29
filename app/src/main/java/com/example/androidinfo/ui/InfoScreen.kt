@@ -251,7 +251,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
             }
             InfoAction.TestSensors -> SensorTestScreen(onClose = viewModel::closeDeviceTest)
             InfoAction.TestMicrophone -> MicrophoneTestDialog(onClose = viewModel::closeDeviceTest)
-            InfoAction.TestSpeaker -> SpeakerTestDialog(onClose = viewModel::closeDeviceTest)
+            InfoAction.TestSpeaker -> viewModel.speakerTest?.let { SpeakerTestScreen(it, onClose = viewModel::closeDeviceTest) }
         }
 
         if (showAntenna) {

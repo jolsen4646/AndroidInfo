@@ -42,7 +42,7 @@ sealed interface InfoAction {
         override val kind get() = "touch"
     }
 
-    /** Plays a tone on the left, the right or both. */
+    /** Plays a tone whose side, pitch and volume can be changed while it sounds. */
     data object TestSpeaker : DeviceTest {
         override val kind get() = "speaker"
     }

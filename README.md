@@ -127,8 +127,9 @@ same Bluetooth access as the Printers card, and for a USB printer Android shows 
 - **Camera preview** shows a camera's live picture. Nothing is recorded or saved.
 - **Microphone test** shows how loud the sound is now and the loudest so far. Nothing is recorded or saved.
 - **Flashlight test** switches a camera's light on and off. It goes off when the test closes.
-- **Speaker test** plays a one-second tone on the left, the right or both, at the media volume you have
-  set, and names the output Android used.
+- **Speaker test** plays a tone that you change while it sounds. On a grid, left and right move it between the
+  speakers, and up and down set the pitch, from 50 Hz to 20 kHz; Center goes back to 1 kHz on both sides. The slider
+  sets the device's media volume, which goes back to what it was when the test closes. It names the output Android used.
 - **Key and scanner test** shows each key with the input device that sent it, and the text a
   barcode scanner types, or copies to the clipboard while the test is open. It cannot see Home and Power, nor scanners that hand over codes in the maker's own way.
 - **Vibration test** vibrates once for half a second.

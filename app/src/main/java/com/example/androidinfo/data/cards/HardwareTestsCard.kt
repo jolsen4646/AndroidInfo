@@ -78,7 +78,7 @@ object HardwareTestsCard {
     fun sound(devices: List<AudioDeviceSnapshot>, gates: Gates): List<InfoItem> {
         val access = gates.of(PermissionGroup.MICROPHONE)
         return listOfNotNull(
-            InfoItem("Speaker test", "Plays a tone on the left, the right or both", action = InfoAction.TestSpeaker)
+            InfoItem("Speaker test", "Plays a tone; you choose side, pitch and volume", action = InfoAction.TestSpeaker)
                 .takeIf { devices.any { it.output } },
             InfoItem("Microphone test", if (access.open) "Shows how loud it is. Nothing is recorded" else access.prompt, action = InfoAction.TestMicrophone)
                 .takeIf { devices.any(AudioCard::isMicrophone) },

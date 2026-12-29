@@ -52,6 +52,7 @@ import com.example.androidinfo.tests.KeyPress
 import com.example.androidinfo.tests.NfcCardResult
 import com.example.androidinfo.tests.PrintTestException
 import com.example.androidinfo.tests.PrinterTest
+import com.example.androidinfo.tests.SpeakerTest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -344,6 +345,10 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         _flashlight.update { FlashlightState(on = if (problem == null) on else it.on, problem = problem) }
     }
 
+    /** The tone of the speaker test, while that is open. Held here so that it plays on when the screen is rotated. */
+    var speakerTest: SpeakerTest? = null
+        private set
+
     private val _keyLog = MutableStateFlow(KeyLog())
     private val _deviceTest = MutableStateFlow<InfoAction.DeviceTest?>(null)
 
@@ -366,12 +371,16 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun show(test: InfoAction.DeviceTest) {
         _keyLog.value = KeyLog()
+        speakerTest?.close()
+        speakerTest = if (test == InfoAction.TestSpeaker) SpeakerTest(context) else null
         AppLog.info("Test opened: ${test.kind}")
         _deviceTest.value = test
     }
 
     fun closeDeviceTest() {
-        // However the test ends, the light goes off.
+        // However the test ends, the tone stops, the volume goes back and the light goes off.
+        speakerTest?.close()
+        speakerTest = null
         if (_flashlight.value.on) switchFlashlight(false)
         _flashlight.value = FlashlightState()
         _deviceTest.value = null
