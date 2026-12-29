@@ -80,7 +80,7 @@ object HardwareTestsCard {
         return listOfNotNull(
             InfoItem("Speaker test", "Plays a tone; you choose side, pitch and volume", action = InfoAction.TestSpeaker)
                 .takeIf { devices.any { it.output } },
-            InfoItem("Microphone test", if (access.open) "Shows how loud it is. Nothing is recorded" else access.prompt, action = InfoAction.TestMicrophone)
+            InfoItem("Microphone test", if (access.open) "Shows how loud it is" else access.prompt, action = InfoAction.TestMicrophone)
                 .takeIf { devices.any(AudioCard::isMicrophone) },
         )
     }

@@ -39,7 +39,7 @@ fun MicrophoneTestDialog(onClose: () -> Unit) {
         title = { Text("Microphone test") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Speak or clap, and the bar should move. Nothing is recorded.")
+                Text("Speak or clap, and the bar should move.")
                 when (val now = state) {
                     null -> Text("Starting")
                     MicrophoneTest.State.Failed -> Text("Android could not listen to the microphone. Another app may be using it.")
