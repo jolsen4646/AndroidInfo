@@ -178,8 +178,10 @@ fun MarkerGrid(
     Box(
         modifier.background(colours.surfaceVariant).drawBehind {
             val line = 1.dp.toPx()
-            for (height in lines) onGrid(0f, height).y.let { drawLine(colours.outlineVariant, Offset(0f, it), Offset(size.width, it), line) }
-            for (side in listOf(0.25f, 0.5f, 0.75f)) onGrid(side, 0f).x.let { drawLine(colours.outlineVariant, Offset(it, 0f), Offset(it, size.height), line) }
+            // Not outlineVariant: in some dark color schemes that is the color of the background.
+            val faint = colours.outline.copy(alpha = 0.45f)
+            for (height in lines) onGrid(0f, height).y.let { drawLine(faint, Offset(0f, it), Offset(size.width, it), line) }
+            for (side in listOf(0.25f, 0.5f, 0.75f)) onGrid(side, 0f).x.let { drawLine(faint, Offset(it, 0f), Offset(it, size.height), line) }
             drawRect(colours.outline, style = Stroke(line))
         },
     ) {
