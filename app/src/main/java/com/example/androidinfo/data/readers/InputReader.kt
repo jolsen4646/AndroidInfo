@@ -22,6 +22,12 @@ data class InputDeviceSnapshot(
 /** Hz. [natural] is where the motor is strongest; null when not reported. */
 data class FrequencyRange(val low: Float, val high: Float, val natural: Float?)
 
+/**
+ * A short vibration that Android or the device brings along: a finished effect, or a [primitive],
+ * from which apps put together their own. [id] is Android's number for it, within its kind.
+ */
+data class BuiltInEffect(val name: String, val id: Int, val primitive: Boolean)
+
 data class VibratorSnapshot(
     val present: Boolean,
     /** Null before API 26. */
@@ -38,6 +44,8 @@ data class VibratorSnapshot(
     val frequencyControl: Boolean?,
     /** What an app can set it to; null without frequency control. */
     val frequencyRange: FrequencyRange?,
+    /** Only those that the device says it supports; empty before API 30, which cannot tell. */
+    val builtInEffects: List<BuiltInEffect> = emptyList(),
 )
 
 data class InputSnapshot(val devices: List<InputDeviceSnapshot>, val vibrator: VibratorSnapshot?)
@@ -73,12 +81,14 @@ object InputReader {
             context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
         val frequencyControl = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) guarded { vibrator.areEnvelopeEffectsSupported() } else null
+        val effects = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) guarded { effects(vibrator) } else null
+        val primitives = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) guarded { primitives(vibrator) } else null
         return VibratorSnapshot(
             present = vibrator.hasVibrator(),
             amplitudeControl = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) guarded { vibrator.hasAmplitudeControl() } else null,
             count = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) guarded { manager!!.vibratorIds.size } else null,
-            effects = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) guarded { effects(vibrator) } else null,
-            primitives = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) guarded { primitives(vibrator) } else null,
+            effects = effects?.map { [effect, supported] -> effect.name to supported },
+            primitives = primitives?.map { [effect, supported] -> effect.name to supported },
             resonantFrequency = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 guarded { vibrator.resonantFrequency }?.takeUnless { it.isNaN() }
             } else {
@@ -86,6 +96,7 @@ object InputReader {
             },
             frequencyControl = frequencyControl,
             frequencyRange = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && frequencyControl == true) guarded { range(vibrator) } else null,
+            builtInEffects = (effects.orEmpty() + primitives.orEmpty()).filter { it.second == true }.map { it.first },
         )
     }
 
@@ -94,8 +105,8 @@ object InputReader {
         ?.takeIf { it.minFrequencyHz > 0 && it.maxFrequencyHz > it.minFrequencyHz }
         ?.let { FrequencyRange(it.minFrequencyHz, it.maxFrequencyHz, vibrator.resonantFrequency.takeUnless(Float::isNaN)) }
 
-    private fun effects(vibrator: Vibrator): List<Pair<String, Boolean?>> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun effects(vibrator: Vibrator): List<Pair<BuiltInEffect, Boolean?>> {
         val effects = listOf(
             "Click" to VibrationEffect.EFFECT_CLICK,
             "Double click" to VibrationEffect.EFFECT_DOUBLE_CLICK,
@@ -103,8 +114,8 @@ object InputReader {
             "Tick" to VibrationEffect.EFFECT_TICK,
         )
         val support = vibrator.areEffectsSupported(*effects.map { it.second }.toIntArray())
-        return effects.mapIndexed { index, [name, _] ->
-            name to when (support[index]) {
+        return effects.mapIndexed { index, [name, id] ->
+            BuiltInEffect(name, id, primitive = false) to when (support[index]) {
                 Vibrator.VIBRATION_EFFECT_SUPPORT_YES -> true
                 Vibrator.VIBRATION_EFFECT_SUPPORT_NO -> false
                 else -> null
@@ -112,8 +123,8 @@ object InputReader {
         }
     }
 
-    private fun primitives(vibrator: Vibrator): List<Pair<String, Boolean>> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun primitives(vibrator: Vibrator): List<Pair<BuiltInEffect, Boolean>> {
         val primitives = buildList {
             add("Click" to VibrationEffect.Composition.PRIMITIVE_CLICK)
             add("Tick" to VibrationEffect.Composition.PRIMITIVE_TICK)
@@ -127,6 +138,6 @@ object InputReader {
             }
         }
         val support = vibrator.arePrimitivesSupported(*primitives.map { it.second }.toIntArray())
-        return primitives.mapIndexed { index, [name, _] -> name to support[index] }
+        return primitives.mapIndexed { index, [name, id] -> BuiltInEffect(name, id, primitive = true) to support[index] }
     }
 }

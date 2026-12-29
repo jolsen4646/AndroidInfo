@@ -1,13 +1,17 @@
 package com.example.androidinfo.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.androidinfo.data.readers.BuiltInEffect
 import com.example.androidinfo.data.readers.FrequencyRange
 import com.example.androidinfo.tests.VibrationPattern
 import com.example.androidinfo.tests.VibrationSetting
@@ -50,7 +55,7 @@ private fun Introduction(state: VibrationState) {
         when {
             state.controls.range != null -> "Drag on the grid to change the vibration. The strength is compared with the most this motor can do at each frequency. "
             state.controls.strength -> "Drag the slider to change the strength. "
-            else -> "On this device, an app can only switch the vibration on and off. "
+            else -> "On this device, an app cannot change the strength or the frequency. "
         } + "If you feel nothing, check the vibration settings: apps are not told when they are off.",
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -65,7 +70,29 @@ private fun Readout(state: VibrationState, test: VibrationTest) {
                 FilterChip(selected = pattern == state.pattern, onClick = { test.choose(pattern) }, label = { Text(pattern.title) })
             }
         }
+        val [blocks, effects] = state.builtInEffects.partition { it.primitive }
+        val roomy = state.controls.range == null && !state.controls.strength
+        EffectRow("Effects", effects, roomy, test)
+        EffectRow("Building blocks", blocks, roomy, test)
         if (state.failed) Text("Android did not allow the vibration.")
+    }
+}
+
+/** One row that scrolls sideways, to leave the grid or slider its space, or as many as needed where it is [roomy]. */
+@Composable
+private fun EffectRow(title: String, effects: List<BuiltInEffect>, roomy: Boolean, test: VibrationTest) {
+    if (effects.isEmpty()) return
+    val buttons = @Composable {
+        for (effect in effects) SuggestionChip(onClick = { test.play(effect) }, label = { Text(effect.name) })
+    }
+    if (roomy) {
+        Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.labelMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+        }
     }
 }
 

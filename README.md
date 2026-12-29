@@ -135,7 +135,8 @@ same Bluetooth access as the Printers card, and for a USB printer Android shows 
 - **Vibration test** vibrates until you stop it: steadily, or in short or long pulses. Where the motor has strength
   control, a slider sets it. Where it also has frequency control (Android 16 and later), a grid takes the slider's
   place: up and down set the frequency within the motor's range, left and right the strength, compared with the most the
-  motor can do at that frequency. Android does not tell apps when the vibration settings keep it silent.
+  motor can do at that frequency. On Android 11 and later, buttons play once each built-in effect (click, tick, …) and
+  each building block for effects that the device says it supports, at their normal strength. Android does not tell apps when the vibration settings keep it silent.
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
   size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys
   on protected memory. If a card is already on the reader and is not found, lift it and hold it there again.

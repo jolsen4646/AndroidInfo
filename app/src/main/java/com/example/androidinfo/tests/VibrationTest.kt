@@ -11,6 +11,7 @@ import android.os.Vibrator
 import androidx.annotation.RequiresApi
 import com.example.androidinfo.data.AppLog
 import com.example.androidinfo.data.guarded
+import com.example.androidinfo.data.readers.BuiltInEffect
 import com.example.androidinfo.data.readers.FrequencyRange
 import com.example.androidinfo.data.readers.VibratorSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ data class VibrationState(
     val controls: VibrationControls,
     val setting: VibrationSetting,
     val pattern: VibrationPattern = VibrationPattern.STEADY,
+    val builtInEffects: List<BuiltInEffect> = emptyList(),
     val running: Boolean = false,
     val failed: Boolean = false,
 )
@@ -37,6 +39,7 @@ class VibrationTest(context: Context, motor: VibratorSnapshot?) {
         VibrationState(
             controls = VibrationControls(strength = motor?.amplitudeControl == true, range = motor?.frequencyRange),
             setting = VibrationSetting.center(motor?.frequencyRange),
+            builtInEffects = motor?.builtInEffects.orEmpty(),
         ),
     )
     val state: StateFlow<VibrationState> = _state.asStateFlow()
@@ -67,6 +70,23 @@ class VibrationTest(context: Context, motor: VibratorSnapshot?) {
 
     fun center() = move(VibrationSetting.center(state.value.controls.range))
 
+    /** Once, at its own strength. It takes the place of a running vibration. */
+    fun play(effect: BuiltInEffect) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        stop()
+        _state.update { it.copy(failed = false) }
+        attempt {
+            vibrate(
+                if (effect.primitive) {
+                    VibrationEffect.startComposition().addPrimitive(effect.id).compose()
+                } else {
+                    VibrationEffect.createPredefined(effect.id)
+                },
+            )
+            AppLog.info("Vibration test: built-in effect")
+        }
+    }
+
     fun close() = stop()
 
     /** The newest change always gets through, but not more often than the motor can follow. */
@@ -89,7 +109,7 @@ class VibrationTest(context: Context, motor: VibratorSnapshot?) {
         if (!now.running) return
         handler.removeCallbacks(replace)
         replaced = SystemClock.uptimeMillis()
-        try {
+        attempt {
             val range = now.controls.range
             when {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && range != null -> {
@@ -114,6 +134,12 @@ class VibrationTest(context: Context, motor: VibratorSnapshot?) {
                     vibrator.vibrate(longArrayOf(0, now.pattern.onMs, now.pattern.offMs), 0)
                 }
             }
+        }
+    }
+
+    private fun attempt(vibration: () -> Unit) {
+        try {
+            vibration()
         } catch (e: Exception) {
             AppLog.info("Vibration test: failed, ${e.javaClass.simpleName}")
             silence()
