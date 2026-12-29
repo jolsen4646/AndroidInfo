@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -59,8 +58,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * Room between the edge of a grid and the outermost places of its marker. Without it, half of the
- * marker would be outside at an edge, where it cannot be touched, and a finger could hardly get there.
+ * How far around a grid touches still count. At an edge, half of the marker is outside the frame and
+ * must be within reach, and a finger rarely ends exactly on the line.
  */
 private val GRID_MARGIN = 20.dp
 
@@ -175,17 +174,18 @@ fun MarkerGrid(
         step(Offset(x, y))
         true
     }
-    Box(
-        modifier.background(colours.surfaceVariant).drawBehind {
-            val line = 1.dp.toPx()
-            // Not outlineVariant: in some dark color schemes that is the color of the background.
-            val faint = colours.outline.copy(alpha = 0.45f)
-            for (height in lines) onGrid(0f, height).y.let { drawLine(faint, Offset(0f, it), Offset(size.width, it), line) }
-            for (side in listOf(0.25f, 0.5f, 0.75f)) onGrid(side, 0f).x.let { drawLine(faint, Offset(it, 0f), Offset(it, size.height), line) }
-            drawRect(colours.outline, style = Stroke(line))
-        },
-    ) {
-        labels()
+    Box(modifier) {
+        Box(
+            Modifier.fillMaxSize().padding(GRID_MARGIN).background(colours.surfaceVariant).drawBehind {
+                val line = 1.dp.toPx()
+                // Not outlineVariant: in some dark color schemes that is the color of the background.
+                val faint = colours.outline.copy(alpha = 0.45f)
+                for (y in lines) drawLine(faint, Offset(0f, size.height * (1 - y)), Offset(size.width, size.height * (1 - y)), line)
+                for (x in listOf(0.25f, 0.5f, 0.75f)) drawLine(faint, Offset(size.width * x, 0f), Offset(size.width * x, size.height), line)
+                drawRect(colours.outline, style = Stroke(line))
+            },
+            content = labels,
+        )
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -197,19 +197,16 @@ fun MarkerGrid(
                 .onDrag(GRID_MARGIN, onMove),
         ) {
             val line = 1.dp.toPx()
-            val place = onGrid(marker.x, marker.y)
-            drawLine(colours.primary, Offset(0f, place.y), Offset(size.width, place.y), line)
-            drawLine(colours.primary, Offset(place.x, 0f), Offset(place.x, size.height), line)
+            val margin = GRID_MARGIN.toPx()
+            val right = size.width - margin
+            val bottom = size.height - margin
+            val place = Offset(margin + (right - margin) * marker.x, bottom - (bottom - margin) * marker.y)
+            drawLine(colours.primary, Offset(margin, place.y), Offset(right, place.y), line)
+            drawLine(colours.primary, Offset(place.x, margin), Offset(place.x, bottom), line)
             drawCircle(if (running) colours.primary else colours.surface, 14.dp.toPx(), place)
             drawCircle(colours.primary, 14.dp.toPx(), place, style = Stroke(3.dp.toPx()))
         }
     }
-}
-
-/** Where a place from 0 to 1, from the left and from the bottom, is drawn. */
-private fun DrawScope.onGrid(x: Float, y: Float): Offset {
-    val margin = GRID_MARGIN.toPx()
-    return Offset(margin + (size.width - 2 * margin) * x, margin + (size.height - 2 * margin) * (1 - y))
 }
 
 /** A [GridLabel] at the left, on the line at [height]. */
@@ -218,8 +215,7 @@ fun BoxScope.GridLineLabel(text: String, height: Float) {
     Box(
         Modifier.fillMaxHeight().layout { measurable, limits ->
             val label = measurable.measure(limits.copy(minWidth = 0, minHeight = 0))
-            val margin = GRID_MARGIN.toPx()
-            val line = margin + (limits.maxHeight - 2 * margin) * (1 - height)
+            val line = limits.maxHeight * (1 - height)
             layout(label.width, limits.maxHeight) { label.place(0, (line - label.height / 2f).roundToInt()) }
         },
     ) { GridLabel(text, Alignment.CenterStart) }
