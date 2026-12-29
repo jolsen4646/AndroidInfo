@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.androidinfo.tests.CameraPreviewView
 import com.example.androidinfo.tests.FlashlightState
+import com.example.androidinfo.tests.OverlayStyle
 
 @Composable
 fun FlashlightTestDialog(cameraId: String, light: FlashlightState, onSwitch: (Boolean) -> Unit, onClose: () -> Unit) {
@@ -57,13 +59,10 @@ fun CameraPreviewScreen(cameraId: String, onClose: () -> Unit) {
             onRelease = CameraPreviewView::close,
             modifier = Modifier.fillMaxSize(),
         )
-        Column(
-            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(message ?: "Camera $cameraId. Nothing is recorded.", color = Color.White, modifier = Modifier.background(Color.Black).padding(8.dp))
-            FilledTonalButton(onClick = onClose) { Text("Close") }
+        // At the top, where it is clear of the button.
+        Box(Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(OverlayStyle.MARGIN_DP.dp)) {
+            OverlayCaption(message ?: "Camera $cameraId", MaterialTheme.typography.titleMedium)
         }
+        FilledTonalButton(onClick = onClose, modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(16.dp)) { Text("Close") }
     }
 }

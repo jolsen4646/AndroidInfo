@@ -14,8 +14,8 @@ import androidx.core.view.WindowInsetsCompat
 import kotlin.math.roundToInt
 
 /**
- * The look shared by everything that covers a whole screen: the display tests and the NFC antenna
- * locator. The text is small and at the bottom, the first line in the title font and the rest in the
+ * The look shared by everything that covers a whole screen: the display tests, camera preview and NFC antenna
+ * locator. The text is small and at the bottom (at the top over a camera picture), the first line in the title font and the rest in the
  * body font. It is white with a black outline, so that it can be read on any colour without a
  * background. Identify displays and the locator leave what was there visible, dimmed; the
  * pattern and touch tests are opaque.
