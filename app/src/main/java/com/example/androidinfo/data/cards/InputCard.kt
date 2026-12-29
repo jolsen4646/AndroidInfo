@@ -12,6 +12,7 @@ import com.example.androidinfo.data.readers.BuildInfo
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.InputSnapshot
 import com.example.androidinfo.data.yesNo
+import kotlin.math.roundToInt
 
 /** InlinedApi: newer feature names are plain strings, safe to look up on platforms that do not declare them. */
 @SuppressLint("InlinedApi")
@@ -54,6 +55,8 @@ object InputCard {
                         if (build.apiLevel >= Api.S) row("Vibrators") { vibrator.count }
                         if (build.apiLevel >= Api.O) row("Amplitude control") { vibrator.amplitudeControl?.let(::yesNo) }
                         rowIfPresent("Resonant frequency") { vibrator.resonantFrequency?.let { "${Formatters.decimal(it.toDouble(), 1)} Hz" } }
+                        if (build.apiLevel >= Api.BAKLAVA) row("Frequency control") { vibrator.frequencyControl?.let(::yesNo) }
+                        rowIfPresent("Frequency range") { vibrator.frequencyRange?.let { "${it.low.roundToInt()} to ${it.high.roundToInt()} Hz" } }
                         if (build.apiLevel >= Api.R) {
                             row("Built-in effects") {
                                 vibrator.effects?.let { effects ->

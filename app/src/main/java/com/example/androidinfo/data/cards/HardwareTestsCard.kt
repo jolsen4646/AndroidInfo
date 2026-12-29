@@ -17,6 +17,7 @@ import com.example.androidinfo.data.readers.CameraSnapshot
 import com.example.androidinfo.data.readers.DisplaySnapshot
 import com.example.androidinfo.data.readers.FeaturesSnapshot
 import com.example.androidinfo.data.readers.InputSnapshot
+import com.example.androidinfo.data.readers.VibratorSnapshot
 import com.example.androidinfo.data.readers.NfcSnapshot
 import com.example.androidinfo.data.readers.SensorSnapshot
 import com.example.androidinfo.data.readers.UsbSnapshot
@@ -71,9 +72,14 @@ object HardwareTestsCard {
 
     private fun input(input: InputSnapshot?): List<InfoItem> = listOfNotNull(
         InfoItem("Key and scanner test", "Shows each key pressed and what a scanner types", action = InfoAction.TestKeys),
-        InfoItem("Vibration test", "Vibrates for half a second", action = InfoAction.TestVibration)
-            .takeIf { input?.vibrator?.present == true },
+        input?.vibrator?.takeIf { it.present }?.let { InfoItem("Vibration test", "Vibrates; you choose ${choices(it)}", action = InfoAction.TestVibration) },
     )
+
+    private fun choices(vibrator: VibratorSnapshot): String = when {
+        vibrator.frequencyRange != null -> "pattern, strength and frequency"
+        vibrator.amplitudeControl == true -> "pattern and strength"
+        else -> "the pattern"
+    }
 
     fun sound(devices: List<AudioDeviceSnapshot>, gates: Gates): List<InfoItem> {
         val access = gates.of(PermissionGroup.MICROPHONE)

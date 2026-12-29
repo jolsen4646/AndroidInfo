@@ -132,7 +132,10 @@ same Bluetooth access as the Printers card, and for a USB printer Android shows 
   sets the device's media volume, which goes back to what it was when the test closes. It names the output Android used.
 - **Key and scanner test** shows each key with the input device that sent it, and the text a
   barcode scanner types, or copies to the clipboard while the test is open. It cannot see Home and Power, nor scanners that hand over codes in the maker's own way.
-- **Vibration test** vibrates once for half a second.
+- **Vibration test** vibrates until you stop it: steadily, or in short or long pulses. Where the motor has strength
+  control, a slider sets it. Where it also has frequency control (Android 16 and later), a grid takes the slider's
+  place: up and down set the frequency within the motor's range, left and right the strength, compared with the most the
+  motor can do at that frequency. Android does not tell apps when the vibration settings keep it silent.
 - **Test NFC reader** waits up to 30 seconds for a card, then shows its technologies, ID, MIFARE type and
   size, and any stored NDEF text or links. It sends no commands to payment applications and tries no keys
   on protected memory. If a card is already on the reader and is not found, lift it and hold it there again.

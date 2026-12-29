@@ -53,6 +53,7 @@ import com.example.androidinfo.tests.NfcCardResult
 import com.example.androidinfo.tests.PrintTestException
 import com.example.androidinfo.tests.PrinterTest
 import com.example.androidinfo.tests.SpeakerTest
+import com.example.androidinfo.tests.VibrationTest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -349,6 +350,10 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
     var speakerTest: SpeakerTest? = null
         private set
 
+    /** Held here for the same reason. */
+    var vibrationTest: VibrationTest? = null
+        private set
+
     private val _keyLog = MutableStateFlow(KeyLog())
     private val _deviceTest = MutableStateFlow<InfoAction.DeviceTest?>(null)
 
@@ -373,14 +378,18 @@ class InfoViewModel(application: Application) : AndroidViewModel(application) {
         _keyLog.value = KeyLog()
         speakerTest?.close()
         speakerTest = if (test == InfoAction.TestSpeaker) SpeakerTest(context) else null
+        vibrationTest?.close()
+        vibrationTest = if (test == InfoAction.TestVibration) VibrationTest(context, staticReadings.value?.input?.vibrator) else null
         AppLog.info("Test opened: ${test.kind}")
         _deviceTest.value = test
     }
 
     fun closeDeviceTest() {
-        // However the test ends, the tone stops, the volume goes back and the light goes off.
+        // However the test ends, tone and vibration stop, the volume goes back and the light goes off.
         speakerTest?.close()
         speakerTest = null
+        vibrationTest?.close()
+        vibrationTest = null
         if (_flashlight.value.on) switchFlashlight(false)
         _flashlight.value = FlashlightState()
         _deviceTest.value = null

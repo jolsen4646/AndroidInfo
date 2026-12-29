@@ -6,6 +6,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.InputDevice
+import androidx.annotation.RequiresApi
 import com.example.androidinfo.data.guarded
 
 data class InputDeviceSnapshot(
@@ -17,6 +18,9 @@ data class InputDeviceSnapshot(
     val vendorId: Int,
     val productId: Int,
 )
+
+/** Hz. [natural] is where the motor is strongest; null when not reported. */
+data class FrequencyRange(val low: Float, val high: Float, val natural: Float?)
 
 data class VibratorSnapshot(
     val present: Boolean,
@@ -30,6 +34,10 @@ data class VibratorSnapshot(
     val primitives: List<Pair<String, Boolean>>?,
     /** Hz; null before API 34 or when not reported. */
     val resonantFrequency: Float?,
+    /** Whether an app can set the frequency; null before API 36. */
+    val frequencyControl: Boolean?,
+    /** What an app can set it to; null without frequency control. */
+    val frequencyRange: FrequencyRange?,
 )
 
 data class InputSnapshot(val devices: List<InputDeviceSnapshot>, val vibrator: VibratorSnapshot?)
@@ -64,6 +72,7 @@ object InputReader {
         } else {
             context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
+        val frequencyControl = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) guarded { vibrator.areEnvelopeEffectsSupported() } else null
         return VibratorSnapshot(
             present = vibrator.hasVibrator(),
             amplitudeControl = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) guarded { vibrator.hasAmplitudeControl() } else null,
@@ -75,8 +84,15 @@ object InputReader {
             } else {
                 null
             },
+            frequencyControl = frequencyControl,
+            frequencyRange = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && frequencyControl == true) guarded { range(vibrator) } else null,
         )
     }
+
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    private fun range(vibrator: Vibrator): FrequencyRange? = vibrator.frequencyProfile
+        ?.takeIf { it.minFrequencyHz > 0 && it.maxFrequencyHz > it.minFrequencyHz }
+        ?.let { FrequencyRange(it.minFrequencyHz, it.maxFrequencyHz, vibrator.resonantFrequency.takeUnless(Float::isNaN)) }
 
     private fun effects(vibrator: Vibrator): List<Pair<String, Boolean?>> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()

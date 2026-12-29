@@ -60,7 +60,6 @@ import com.example.androidinfo.data.PermissionGroup
 import com.example.androidinfo.data.cards.Cards
 import com.example.androidinfo.tests.DocumentTestPage
 import com.example.androidinfo.tests.NfcCardTest
-import com.example.androidinfo.tests.VibrationTest
 
 /** Only the summary card starts open; every detail card opens on tap. */
 private val EXPANDED_BY_DEFAULT = listOf("basics")
@@ -68,8 +67,6 @@ private val EXPANDED_BY_DEFAULT = listOf("basics")
 /** A permission dialog is hardly answered this fast, so a quicker refusal means none was shown. Busy devices need up to half of it. */
 private const val NO_DIALOG_MS = 1_000L
 
-private const val VIBRATING = "Vibrating. If you feel nothing, check the vibration setting."
-private const val NO_VIBRATION = "Android did not allow the vibration"
 
 private fun openAppSettings(context: Context) {
     AppLog.info("Opening this app's page in Settings")
@@ -214,10 +211,6 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
                                         InfoAction.ShowNfcAntenna -> showAntenna = true
                                         InfoAction.TestNfc -> startNfcTest()
                                         is InfoAction.DeviceTest -> viewModel.openDeviceTest(action)?.let { request(listOf(it)) }
-                                        InfoAction.TestVibration -> {
-                                            val started = VibrationTest.run(context)
-                                            Toast.makeText(context, if (started) VIBRATING else NO_VIBRATION, Toast.LENGTH_SHORT).show()
-                                        }
                                         is InfoAction.TestPrint -> viewModel.startPrintTest(action)
                                         InfoAction.PrintTestPage -> activity?.let { DocumentTestPage.print(it, viewModel.testPrintLines()) }
                                         is InfoAction.RequestPermission -> request(listOf(action.group))
@@ -252,6 +245,7 @@ fun InfoScreen(viewModel: InfoViewModel = viewModel()) {
             InfoAction.TestSensors -> SensorTestScreen(onClose = viewModel::closeDeviceTest)
             InfoAction.TestMicrophone -> MicrophoneTestDialog(onClose = viewModel::closeDeviceTest)
             InfoAction.TestSpeaker -> viewModel.speakerTest?.let { SpeakerTestScreen(it, onClose = viewModel::closeDeviceTest) }
+            InfoAction.TestVibration -> viewModel.vibrationTest?.let { VibrationTestScreen(it, onClose = viewModel::closeDeviceTest) }
         }
 
         if (showAntenna) {

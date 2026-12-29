@@ -74,8 +74,10 @@ sealed interface InfoAction {
         override val kind get() = "sensors"
     }
 
-    /** Vibrates once, straight away. */
-    data object TestVibration : InfoAction
+    /** Vibrates in a pattern, strength and frequency that can be changed meanwhile, as far as the motor allows. */
+    data object TestVibration : DeviceTest {
+        override val kind get() = "vibration"
+    }
 
     /** Opens Android's print dialog with a test page. */
     data object PrintTestPage : InfoAction
