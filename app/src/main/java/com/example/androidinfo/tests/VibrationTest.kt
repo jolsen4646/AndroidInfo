@@ -45,6 +45,9 @@ class VibrationTest(context: Context, motor: VibratorSnapshot?) {
     private val replace = Runnable { play() }
     private var replaced = 0L
 
+    /** Whether the vibration sent last is one that repeats. */
+    private var repeating = false
+
     fun start() {
         _state.update { it.copy(running = true, failed = false) }
         AppLog.info("Vibration test: started")
@@ -77,6 +80,7 @@ class VibrationTest(context: Context, motor: VibratorSnapshot?) {
 
     private fun silence() {
         handler.removeCallbacks(replace)
+        repeating = false
         guarded { vibrator.cancel() }
     }
 
@@ -90,12 +94,16 @@ class VibrationTest(context: Context, motor: VibratorSnapshot?) {
             when {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && range != null -> {
                     val effect = envelope(now, range)
-                    if (now.pattern.offMs > 0) {
+                    val wasRepeating = repeating
+                    repeating = now.pattern.offMs > 0
+                    if (repeating) {
                         vibrate(VibrationEffect.createRepeatingEffect(effect))
                     } else {
                         // The Pixel 10 (Android 17) accepts a minute in one piece, but refuses to repeat
                         // anything of 10 seconds or more (5 seconds work), and an app is not told. Shorter
                         // rounds would be felt as a dip each time, so a new minute is sent instead.
+                        // Android ignores a vibration that ends while a repeating one runs.
+                        if (wasRepeating) vibrator.cancel()
                         vibrate(effect)
                         handler.postDelayed(replace, now.pattern.onMs)
                     }

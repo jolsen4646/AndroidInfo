@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
@@ -96,7 +95,7 @@ private fun VibrationGrid(state: VibrationState, range: FrequencyRange, test: Vi
         GridLabel("${range.low.roundToInt()} Hz", Alignment.BottomCenter)
         // At the side, because the marker starts in the middle, and not where it would cover Weak.
         if (natural != null && natural in 0.15f..0.85f) {
-            GridLabel("Natural: ${range.natural?.roundToInt()} Hz", BiasAlignment(-1f, 1 - 2 * natural))
+            GridLineLabel("Natural: ${range.natural?.roundToInt()} Hz", natural)
         }
         GridLabel("Weak", Alignment.BottomStart)
         GridLabel("Strong", Alignment.BottomEnd)

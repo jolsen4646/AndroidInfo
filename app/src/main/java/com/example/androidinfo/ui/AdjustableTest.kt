@@ -41,8 +41,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -52,8 +54,18 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+
+/**
+ * Room between the edge of a grid and the outermost places of its marker. Without it, half of the
+ * marker would be outside at an edge, where it cannot be touched, and a finger could hardly get there.
+ */
+private val GRID_MARGIN = 20.dp
+
+/** The same for the ends of a slider. */
+private val SLIDER_MARGIN = 12.dp
 
 /** How far one action of a screen reader moves the marker. */
 private const val STEP = 0.1f
@@ -123,14 +135,16 @@ fun UprightSlider(title: String, description: String, level: Int, max: Int, read
                     progressBarRangeInfo = ProgressBarRangeInfo(level.toFloat(), 0f..max.toFloat(), maxOf(0, max - 1))
                     if (enabled) setProgress { onChange(it.roundToInt().coerceIn(0, max)); true } else disabled()
                 }
-                .then(if (enabled) Modifier.onDrag { [_, y] -> onChange((y * max).roundToInt()) } else Modifier),
+                .then(if (enabled) Modifier.onDrag(SLIDER_MARGIN) { [_, y] -> onChange((y * max).roundToInt()) } else Modifier),
         ) {
             val wide = 24.dp.toPx()
             val left = (size.width - wide) / 2
             val corner = CornerRadius(8.dp.toPx())
-            drawRoundRect(track, Offset(left, 0f), Size(wide, size.height), corner)
-            val filled = size.height * level / maxOf(1, max)
-            drawRoundRect(fill, Offset(left, size.height - filled), Size(wide, filled), corner)
+            val top = SLIDER_MARGIN.toPx()
+            val high = size.height - 2 * top
+            drawRoundRect(track, Offset(left, top), Size(wide, high), corner)
+            val filled = high * level / maxOf(1, max)
+            drawRoundRect(fill, Offset(left, top + high - filled), Size(wide, filled), corner)
         }
         Text(reading, style = MaterialTheme.typography.labelMedium)
     }
@@ -164,8 +178,8 @@ fun MarkerGrid(
     Box(
         modifier.background(colours.surfaceVariant).drawBehind {
             val line = 1.dp.toPx()
-            for (y in lines) drawLine(colours.outlineVariant, Offset(0f, size.height * (1 - y)), Offset(size.width, size.height * (1 - y)), line)
-            for (x in listOf(0.25f, 0.5f, 0.75f)) drawLine(colours.outlineVariant, Offset(size.width * x, 0f), Offset(size.width * x, size.height), line)
+            for (height in lines) onGrid(0f, height).y.let { drawLine(colours.outlineVariant, Offset(0f, it), Offset(size.width, it), line) }
+            for (side in listOf(0.25f, 0.5f, 0.75f)) onGrid(side, 0f).x.let { drawLine(colours.outlineVariant, Offset(it, 0f), Offset(it, size.height), line) }
             drawRect(colours.outline, style = Stroke(line))
         },
     ) {
@@ -178,16 +192,35 @@ fun MarkerGrid(
                     stateDescription = reading
                     customActions = listOf(action(left, x = -STEP), action(right, x = STEP), action("Higher", y = STEP), action("Lower", y = -STEP))
                 }
-                .onDrag(onMove),
+                .onDrag(GRID_MARGIN, onMove),
         ) {
             val line = 1.dp.toPx()
-            val place = Offset(size.width * marker.x, size.height * (1 - marker.y))
+            val place = onGrid(marker.x, marker.y)
             drawLine(colours.primary, Offset(0f, place.y), Offset(size.width, place.y), line)
             drawLine(colours.primary, Offset(place.x, 0f), Offset(place.x, size.height), line)
             drawCircle(if (running) colours.primary else colours.surface, 14.dp.toPx(), place)
             drawCircle(colours.primary, 14.dp.toPx(), place, style = Stroke(3.dp.toPx()))
         }
     }
+}
+
+/** Where a place from 0 to 1, from the left and from the bottom, is drawn. */
+private fun DrawScope.onGrid(x: Float, y: Float): Offset {
+    val margin = GRID_MARGIN.toPx()
+    return Offset(margin + (size.width - 2 * margin) * x, margin + (size.height - 2 * margin) * (1 - y))
+}
+
+/** A [GridLabel] at the left, on the line at [height]. */
+@Composable
+fun BoxScope.GridLineLabel(text: String, height: Float) {
+    Box(
+        Modifier.fillMaxHeight().layout { measurable, limits ->
+            val label = measurable.measure(limits.copy(minWidth = 0, minHeight = 0))
+            val margin = GRID_MARGIN.toPx()
+            val line = margin + (limits.maxHeight - 2 * margin) * (1 - height)
+            layout(label.width, limits.maxHeight) { label.place(0, (line - label.height / 2f).roundToInt()) }
+        },
+    ) { GridLabel(text, Alignment.CenterStart) }
 }
 
 /** Text on a [MarkerGrid]. Its background hides the lines of the grid, which would run through it. */
@@ -201,12 +234,17 @@ fun BoxScope.GridLabel(text: String, place: Alignment) {
     )
 }
 
-/** Calls [onMove] with the finger's place from 0 to 1, from the left and from the bottom, from the moment it touches. */
+/**
+ * Calls [onMove] with the finger's place from 0 to 1, from the left and from the bottom, from the moment
+ * it touches. Anywhere in the outer [margin] counts as the edge.
+ */
 @Composable
-private fun Modifier.onDrag(onMove: (Offset) -> Unit): Modifier {
+private fun Modifier.onDrag(margin: Dp, onMove: (Offset) -> Unit): Modifier {
     val current by rememberUpdatedState(onMove)
     return pointerInput(Unit) {
-        fun at(place: Offset) = current(Offset((place.x / size.width).coerceIn(0f, 1f), (1 - place.y / size.height).coerceIn(0f, 1f)))
+        val edge = margin.toPx()
+        fun share(place: Float, length: Int) = ((place - edge) / (length - 2 * edge).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        fun at(place: Offset) = current(Offset(share(place.x, size.width), 1 - share(place.y, size.height)))
         awaitEachGesture {
             val down = awaitFirstDown()
             down.consume()
